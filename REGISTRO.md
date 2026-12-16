@@ -115,3 +115,7 @@ Todos en `src/datos/reglas.ts`. Son valores de diseño, a reemplazar por medidos
 | 10 | Selección y panel guardaban lo mismo | La selección se calcula a partir del panel |
 | 11 | El orden de prioridad cambiaba con el clima | Se ordena por rinde base, sin clima |
 | 12 | Barra de tiempo recargada; faltaba avisar el tope al comprar; un imperio era negro como la interfaz | Barra de una línea con detalle al tocar; aviso de tope; color cambiado |
+
+### Pendiente antes del primer push (Hito 2)
+- Los commits locales de Emporio están firmados con el correo de trabajo de Felipe (se copió del repo `patente`). Sus juegos ya publicados en GitHub usan su correo personal. Como el repositorio va a ser público, hay que decidir con él el correo ANTES de subir: nada está subido todavía, así que se puede corregir la autoría local sin forzar nada.
+- Felipe tiene que crear el repositorio en GitHub (o autorizarlo) y activar Pages. Antes del push se le lista qué archivos suben; el GDD, el plan y el registro quedarían públicos.
