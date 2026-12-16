@@ -282,13 +282,20 @@ export const IDENTIDADES: readonly IdentidadImperio[] = [
   { nombre: 'Casa de la Lira', emblema: 'lira', color: '#A61E36', tinta: '#F2E3BE' },
 ];
 
-/** Color de la tierra según el bien que da (provisorio). Siempre acompañado por su ícono. */
+/**
+ * Color de la tierra según el bien que da. Siempre acompañado por su ícono.
+ * Elegidos por búsqueda dentro de la gama del GDD (arena, monte, gris, terracota, lila) para
+ * que los cinco y el mar se distingan entre sí de a pares, también con daltonismo: peor par
+ * 11,8 con visión protán/deután simulada y 17,1 con visión normal (validate_palette.js,
+ * todos los pares). La paleta anterior daba 1,0: cobre y madera eran el mismo color para
+ * un daltónico. Si se cambia un color, hay que volver a correr el validador.
+ */
 export const COLOR_BIEN: Readonly<Record<BienBasico, string>> = {
-  grano: '#E8C98A',
-  madera: '#6E8B4E',
-  piedra: '#B9AE9B',
-  cobre: '#C7774A',
-  lino: '#D9A45B',
+  grano: '#FBDE81',
+  madera: '#335A01',
+  piedra: '#ADAFA9',
+  cobre: '#C4682F',
+  lino: '#917BCA',
 };
 
 export const NOMBRE_BIEN: Readonly<Record<Bien, string>> = {
