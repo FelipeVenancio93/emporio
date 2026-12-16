@@ -1,14 +1,37 @@
+/** ARRANQUE de la interfaz. */
 import { render } from 'preact';
-import { signal } from '@preact/signals';
+import './estilos/tokens.css';
+import './estilos/base.css';
+import './estilos/juego.css';
+import './estilos/mapa.css';
+import './estilos/panel.css';
+import './estilos/pantallas.css';
+import { fase, leerUrl, sesion } from './almacen.ts';
+import { PALETA } from './contrato.ts';
+import { SimbolosIconos } from './iconos.tsx';
+import { Final } from './pantallas/Final.tsx';
+import { Inicio } from './pantallas/Inicio.tsx';
+import { Juego } from './pantallas/Juego.tsx';
 
-const toques = signal(0);
+const { semilla } = leerUrl();
 
-function Prueba() {
+// Los colores de la paleta salen del contrato (PALETA), no se copian en el CSS.
+for (const [nombre, valor] of Object.entries(PALETA)) document.documentElement.style.setProperty(`--${nombre}`, valor);
+
+// Sin zoom de página en iOS (el pellizco es del mapa).
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+}
+
+function App() {
+  const s = sesion.value;
+  const f = fase.value;
   return (
-    <button type="button" onClick={() => (toques.value += 1)}>
-      Emporio · base lista · toques: {toques}
-    </button>
+    <>
+      <SimbolosIconos />
+      {s === null ? <Inicio semillaUrl={semilla} /> : f === 'final' ? <Final /> : <Juego />}
+    </>
   );
 }
 
-render(<Prueba />, document.getElementById('app')!);
+render(<App />, document.getElementById('app')!);

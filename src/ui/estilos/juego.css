@@ -1,0 +1,333 @@
+/* Pantalla de juego: barras de interfaz en negro cerámica, texto crema, acento terracota. */
+
+.juego {
+  position: relative;
+  height: 100%;
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  background: var(--negro);
+  padding-left: var(--seguro-izq);
+  padding-right: var(--seguro-der);
+}
+
+/* ---------- 1. Barra de tiempo ---------- */
+
+.barra-tiempo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: calc(4px + var(--seguro-arriba)) 12px 4px;
+  background: var(--negro);
+  border: none;
+  border-bottom: 1px solid var(--negro-3);
+  text-align: left;
+  width: 100%;
+}
+
+.bt-ronda {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bt-clima {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  color: var(--crema);
+}
+
+.bt-clima-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-pronostico {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: var(--radio-chico);
+  background: var(--negro-2);
+  color: var(--crema-texto-suave);
+}
+
+/* ---------- 2. Carrera de prestigio ---------- */
+
+.carrera {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 4px;
+  border-bottom: 2px solid var(--terracota);
+}
+
+.carrera-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--toque);
+  min-width: var(--toque);
+  padding: 0 7px 0 5px;
+  border-radius: 22px;
+  border: 1.5px solid transparent;
+  background: var(--negro-2);
+}
+
+.carrera-item.yo {
+  border-color: var(--crema);
+}
+
+.carrera-puntos {
+  font-weight: 700;
+  font-size: 17px;
+  min-width: 1ch;
+}
+
+.carrera-vos {
+  font-size: var(--letra-minima);
+  color: var(--crema-texto-suave);
+}
+
+.carrera-meta {
+  margin-left: auto;
+  font-size: var(--letra-chica);
+  color: var(--crema-texto-suave);
+  white-space: nowrap;
+}
+
+/* ---------- 3. Zona del mapa ---------- */
+
+.zona-mapa {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  background: var(--mar);
+}
+
+/* ---------- 4. Depósito ---------- */
+
+.deposito {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.45fr);
+  border-top: 2px solid var(--terracota);
+}
+
+.dep-celda {
+  min-height: 52px;
+  padding: 4px 2px 3px;
+  border: none;
+  background: var(--negro);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 56px;
+  overflow: hidden;
+  border-right: 1px solid var(--negro-3);
+}
+
+.dep-celda:last-child {
+  border-right: none;
+}
+
+.dep-linea {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dep-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.dep-icono.moneda {
+  color: #e0b04a;
+  background: transparent;
+}
+
+.dep-hay {
+  font-weight: 700;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dep-queda {
+  min-height: 16px;
+  font-size: var(--letra-chica);
+  color: var(--crema-texto-suave);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dep-celda.alerta {
+  background: var(--alerta);
+}
+
+.dep-celda.alerta .dep-queda {
+  color: var(--blanco-roto);
+  font-weight: 700;
+}
+
+/* ---------- 5. Terminar ronda ---------- */
+
+.boton-terminar {
+  margin: 6px 10px;
+  min-height: 52px;
+  border: none;
+  border-radius: var(--radio);
+  background: var(--terracota);
+  color: var(--negro);
+  font-weight: 750;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.boton-terminar:active {
+  background: #b25a27;
+}
+
+.terminar-avisos {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 14px;
+  background: var(--negro);
+  color: var(--crema);
+  font-size: var(--letra-chica);
+  font-weight: 650;
+  --icono-fondo: var(--negro);
+}
+
+.terminar-avisos .icono {
+  color: #f0a58f;
+}
+
+/* ---------- 6. Secciones ---------- */
+
+.secciones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-bottom: var(--seguro-abajo);
+  border-top: 1px solid var(--negro-3);
+}
+
+.seccion {
+  min-height: 48px;
+  border: none;
+  background: var(--negro);
+  color: var(--crema-texto-suave);
+  font-weight: 600;
+  border-top: 3px solid transparent;
+}
+
+.seccion.activa {
+  color: var(--crema);
+  border-top-color: var(--terracota);
+}
+
+/* ---------- Hojas modales (confirmar, resumen) ---------- */
+
+.capa-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(23, 17, 12, 0.6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.hoja {
+  width: 100%;
+  max-height: 86%;
+  display: flex;
+  flex-direction: column;
+  background: var(--crema);
+  color: var(--negro);
+  border-radius: 18px 18px 0 0;
+  padding: 18px 16px calc(14px + var(--seguro-abajo));
+  border-top: 4px solid var(--terracota);
+  --icono-fondo: var(--crema);
+}
+
+.hoja-titulo {
+  font-size: var(--letra-grande);
+  font-weight: 750;
+  margin-bottom: 12px;
+}
+
+.hoja-botones {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.hoja-botones .boton {
+  flex: 1;
+  min-height: 52px;
+}
+
+.lista-avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.fila-aviso {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radio);
+  border: 1.5px solid var(--alerta);
+  background: var(--alerta-claro);
+  text-align: left;
+}
+
+.fila-aviso > span {
+  flex: 1;
+}
+
+.fila-aviso .icono:first-child {
+  color: var(--alerta);
+}
+
+.velo-resolviendo {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border: none;
+  background: rgba(23, 17, 12, 0.45);
+  color: var(--crema);
+  font-size: var(--letra-grande);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.velo-resolviendo span {
+  padding: 12px 20px;
+  border-radius: var(--radio);
+  background: var(--negro);
+}

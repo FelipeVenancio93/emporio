@@ -1,0 +1,38 @@
+/*
+ * TOKENS. Los colores de la paleta salen de PALETA (contrato.ts): main.tsx los escribe en
+ * :root al arrancar. Los valores de acá son solo el respaldo por si eso fallara.
+ */
+:root {
+  --negro: #17110c;
+  --terracota: #c9682f;
+  --crema: #f2e3be;
+  --mar: #2b6c8a;
+  --alerta: #b5432e;
+  --monte: #6e8b4e;
+
+  /* Derivados (provisorios hasta el Hito 6). */
+  --negro-2: #2a211a;
+  --negro-3: #3b2f25;
+  --crema-2: #e6d3a6;
+  --crema-texto-suave: #c9b993;
+  --oscuro-suave: #5a4a3a;
+  --blanco-roto: #fbf7ec;
+  --alerta-claro: #f6d2c6;
+
+  /* Medidas. */
+  --toque: 44px;
+  --radio: 12px;
+  --radio-chico: 8px;
+  --letra: 15px;
+  --letra-chica: 13px;
+  --letra-minima: 12px;
+  --letra-grande: 19px;
+  --ancho-max: 640px;
+  --fuente: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Zonas seguras del celular. */
+  --seguro-arriba: env(safe-area-inset-top, 0px);
+  --seguro-abajo: env(safe-area-inset-bottom, 0px);
+  --seguro-izq: env(safe-area-inset-left, 0px);
+  --seguro-der: env(safe-area-inset-right, 0px);
+}

@@ -54,7 +54,7 @@
  *   plan      = planDeBorrador(vista, borrador)
  *   prevision = prever(vista, plan)    lo que pasaría al cierre; alimenta TODA la pantalla
  *   seleccion = seleccionDePanel(panel)   lo resaltado en el mapa sale SIEMPRE del panel
- *   avisos    = avisosDelPlan(vista, prevision)
+ *   avisos    = avisosDelPlan(vista, borrador, prevision)
  * Regla: los componentes leen la previsión para mostrar consecuencias ("grano 6 → 8",
  * "van a pasar hambre 2") y nunca hacen esa cuenta por su lado.
  *
@@ -267,18 +267,22 @@ export interface IdentidadImperio {
   emblema: Emblema;
   /** Color de marca: bordes de territorio, bandera de la ciudad, fila en la carrera. */
   color: string;
-  /** Color del emblema sobre ese fondo. */
+  /** Color del emblema sobre ese fondo, y del filo de la banda de territorio. */
   tinta: string;
 }
 
 /**
- * identidades[i] es la del imperio i. Colores de partida: hay que validarlos sobre el mapa
- * real (contra las cinco tierras y el mar) y entre sí, y ajustarlos si no se distinguen.
+ * identidades[i] es la del imperio i (el 0 es el jugador).
+ * Con seis colores de fondo en el mapa (cinco tierras y el mar) no existen cuatro colores
+ * más que se distingan de todos de a pares con daltonismo (se buscó con validate_palette.js).
+ * Por eso la identidad NUNCA va sola: la banda de territorio lleva siempre un filo del color
+ * `tinta` (claro sobre los imperios oscuros, oscuro sobre el blanco) y cada ciudad su emblema.
+ * El jugador es el blanco: es el que más contrasta con todas las tierras.
  */
 export const IDENTIDADES: readonly IdentidadImperio[] = [
-  { nombre: 'Casa del Sol', emblema: 'sol', color: '#6B2D7B', tinta: '#F2E3BE' },
-  { nombre: 'Casa del Ancla', emblema: 'ancla', color: '#1B4F8C', tinta: '#F2E3BE' },
-  { nombre: 'Casa del Olivo', emblema: 'olivo', color: '#FBF7EC', tinta: '#17110C' },
+  { nombre: 'Casa del Sol', emblema: 'sol', color: '#FFFFFF', tinta: '#17110C' },
+  { nombre: 'Casa del Ancla', emblema: 'ancla', color: '#12305E', tinta: '#F2E3BE' },
+  { nombre: 'Casa del Olivo', emblema: 'olivo', color: '#17110C', tinta: '#F2E3BE' },
   { nombre: 'Casa de la Lira', emblema: 'lira', color: '#A61E36', tinta: '#F2E3BE' },
 ];
 

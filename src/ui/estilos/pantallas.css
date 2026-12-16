@@ -1,0 +1,238 @@
+/* Inicio, resumen y final. */
+
+.inicio,
+.final {
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  padding: calc(20px + var(--seguro-arriba)) 20px calc(20px + var(--seguro-abajo));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.inicio-marca {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.inicio-emblemas {
+  display: flex;
+  gap: 14px;
+  color: var(--terracota);
+}
+
+.inicio-titulo {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--crema);
+  border-top: 2px solid var(--terracota);
+  border-bottom: 2px solid var(--terracota);
+  padding: 6px 18px;
+}
+
+.inicio-bajada {
+  color: var(--crema-texto-suave);
+}
+
+.inicio-botones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inicio-etiqueta {
+  margin-top: 6px;
+  font-size: var(--letra-chica);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--crema-texto-suave);
+}
+
+.inicio .boton.secundario,
+.final .boton.secundario {
+  color: var(--crema);
+}
+
+.inicio-pruebas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.inicio-pruebas > .boton {
+  color: var(--crema-texto-suave);
+}
+
+.pruebas-caja {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--radio);
+  border: 1px solid var(--negro-3);
+  background: var(--negro-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.segmentos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.segmento {
+  min-height: var(--toque);
+  border-radius: var(--radio-chico);
+  border: 1.5px solid var(--crema-texto-suave);
+  background: transparent;
+  font-weight: 650;
+}
+
+.segmento.activo {
+  background: var(--terracota);
+  border-color: var(--terracota);
+  color: var(--negro);
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--toque);
+}
+
+.casilla input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--terracota);
+}
+
+/* ---------- Resumen de ronda ---------- */
+
+.hoja.resumen {
+  max-height: 92%;
+}
+
+.resumen-cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resumen-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.resumen-linea {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 4px 0;
+}
+
+.resumen-linea.suave {
+  color: var(--oscuro-suave);
+}
+
+.resumen-linea.mala {
+  color: var(--alerta);
+  font-weight: 650;
+  --icono-fondo: var(--crema);
+}
+
+.resumen-viene {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  margin-top: 4px;
+  border-radius: var(--radio);
+  background: var(--negro);
+  color: var(--crema);
+  --icono-fondo: var(--negro);
+}
+
+/* ---------- Final ---------- */
+
+.final-titulo {
+  font-size: 32px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.final-bajada {
+  text-align: center;
+  color: var(--crema-texto-suave);
+}
+
+.posiciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.posicion {
+  display: grid;
+  grid-template-columns: 1.6em auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--radio);
+  background: var(--negro-2);
+}
+
+.posicion.yo {
+  outline: 2px solid var(--terracota);
+}
+
+.pos-numero {
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--terracota);
+}
+
+.pos-nombre {
+  font-weight: 650;
+}
+
+.pos-datos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--letra-chica);
+}
+
+.pos-moneda {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--crema-texto-suave);
+}
+
+.pos-moneda .icono {
+  color: #e0b04a;
+}
+
+.final-botones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

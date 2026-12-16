@@ -1,0 +1,184 @@
+/*
+ * MAPA SVG. Colores planos y luminosos; sin filtros (contrato §6).
+ * --inv es la escala inversa que pone la cámara al soltar: los grosores y los marcadores
+ * se expresan en píxeles de pantalla multiplicados por --inv.
+ */
+
+.mapa {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--mar);
+  cursor: grab;
+}
+
+.mapa-lienzo {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.mapa-svg {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+  --inv: 1;
+}
+
+.fronteras {
+  fill: none;
+  stroke: rgba(23, 17, 12, 0.38);
+  stroke-width: calc(1px * var(--inv));
+  stroke-linejoin: round;
+}
+
+.costa {
+  fill: none;
+  stroke: rgba(23, 17, 12, 0.55);
+  stroke-width: calc(1.6px * var(--inv));
+  stroke-linejoin: round;
+}
+
+.m {
+  transform: scale(var(--inv));
+}
+
+/* Territorio: banda del color del imperio por dentro del borde, con un filo oscuro. */
+.terr-casco {
+  fill: none;
+  stroke: var(--negro);
+  stroke-opacity: 0.7;
+  stroke-width: calc(11px * var(--inv));
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.terr-banda {
+  fill: none;
+  stroke-width: calc(8px * var(--inv));
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sel-casco {
+  fill: none;
+  stroke: var(--negro);
+  stroke-width: calc(7px * var(--inv));
+  stroke-linejoin: round;
+}
+
+.sel-linea {
+  fill: none;
+  stroke: var(--blanco-roto);
+  stroke-width: calc(3.5px * var(--inv));
+  stroke-linejoin: round;
+}
+
+.atenuar {
+  fill: var(--negro);
+  fill-opacity: 0.45;
+}
+
+.fundar-si {
+  fill: var(--blanco-roto);
+  fill-opacity: 0.4;
+  stroke: var(--blanco-roto);
+  stroke-width: calc(2.5px * var(--inv));
+  stroke-dasharray: calc(6px * var(--inv)) calc(4px * var(--inv));
+}
+
+.fundar-no {
+  fill: none;
+  stroke: var(--blanco-roto);
+  stroke-opacity: 0.8;
+  stroke-width: calc(1.5px * var(--inv));
+  stroke-dasharray: calc(3px * var(--inv)) calc(4px * var(--inv));
+}
+
+.rinde {
+  fill: var(--blanco-roto);
+  stroke: var(--negro);
+  stroke-width: 1.5;
+}
+
+.rinde-on {
+  fill: var(--terracota);
+}
+
+.rinde-txt {
+  font: 700 13px var(--fuente);
+  fill: var(--negro);
+}
+
+.pob-disco {
+  fill: var(--blanco-roto);
+  stroke: var(--negro);
+  stroke-width: 1.5;
+}
+
+.casa {
+  fill: var(--blanco-roto);
+  stroke: var(--negro);
+  stroke-width: 1.4;
+}
+
+.techo {
+  fill: var(--alerta);
+  stroke: var(--negro);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.puerta {
+  fill: var(--negro);
+}
+
+.bandera {
+  stroke: var(--negro);
+  stroke-width: 1.5;
+}
+
+/* ---------- Medidor de fluidez ---------- */
+
+.medidor {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  padding: 8px 10px;
+  border-radius: var(--radio-chico);
+  background: rgba(23, 17, 12, 0.88);
+  color: var(--crema);
+  font-size: var(--letra-chica);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.medidor-fila {
+  display: flex;
+  gap: 8px;
+}
+
+.medidor-et {
+  color: var(--crema-texto-suave);
+  min-width: 4.5em;
+}
+
+.medidor-botones {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.medidor-boton {
+  min-height: var(--toque);
+  min-width: var(--toque);
+  padding: 0 10px;
+  border-radius: var(--radio-chico);
+  border: 1.5px solid var(--crema-texto-suave);
+  background: transparent;
+  font-size: var(--letra-chica);
+}
