@@ -6,7 +6,7 @@
  */
 import { divPiso } from './aritmetica.ts';
 import { Azar } from './azar.ts';
-import { calcularEjecucion, calcularPrecioNuevo, cupoMercado, monedaNeta, prestigio, topeDeposito } from './consultas.ts';
+import { calcularEjecucion, calcularPrecioNuevo, costoCrecer, cupoMercado, monedaNeta, prestigio, rindeConClima, topeDeposito } from './consultas.ts';
 import { copiarPrecios } from './crear.ts';
 import { BIENES, BIENES_BASICOS } from './tipos.ts';
 import type {
@@ -26,7 +26,7 @@ import type {
   ResultadoRonda,
   Tarea,
 } from './tipos.ts';
-import { analizarFundacion, rechazo, validarOrden } from './validar.ts';
+import { analizarFundacion, rechazo, territorioNuevo, validarOrden } from './validar.ts';
 
 function copiarTarea(t: Tarea): Tarea {
   return t.tarea === 'region' ? { tarea: 'region', region: t.region } : { tarea: 'obra' };
@@ -46,13 +46,44 @@ function descontar(deposito: Record<Bien, number>, costo: Canasta): void {
   for (const b of BIENES) deposito[b] -= costo[b] ?? 0;
 }
 
-/** Orden de mercado ya recortada (paso 3a). */
+/** Orden de mercado ya recortada (paso 3a), con su indice en el plan. */
 interface OrdenMercado {
   bien: Bien;
   n: number;
+  i: number;
+}
+
+/** Una orden con su indice en el plan del imperio. */
+interface Anotada {
+  orden: Orden;
+  i: number;
+}
+
+/**
+ * Lo mismo que ResultadoRonda, mas el resultado de cada orden de cada plan y el cupo de
+ * mercado consumido. Lo usa prever(); resolverRonda() devuelve solo estado y eventos.
+ */
+export interface ResolucionDetallada extends ResultadoRonda {
+  /**
+   * resultados[imperio][i]: null si la orden i del plan se cumplio (aunque sea recortada),
+   * o el rechazo. Incluye las que el nucleo recorta a 0 o ignora sin evento:
+   * mercado sin cupo ('sin_cupo'), venta sin existencias ('faltan_bienes'), compra sin
+   * plata ('falta_moneda'), crecer sin grano o con hambre ('faltan_bienes').
+   */
+  resultados: (Rechazo | null)[][];
+  /** Cupo de mercado consumido en el paso 3a, por imperio. */
+  cupoUsado: number[];
 }
 
 export function resolverRonda(entrada: Estado, planes: readonly Plan[]): ResultadoRonda {
+  const { estado, eventos } = resolverRondaDetallada(entrada, planes);
+  return { estado, eventos };
+}
+
+const NO_CRECE_SIN_GRANO: Rechazo = { codigo: 'faltan_bienes', motivo: 'No sobra grano para crecer después de comer.' };
+const NO_CRECE_CON_HAMBRE: Rechazo = { codigo: 'faltan_bienes', motivo: 'Con hambre la ciudad no crece.' };
+
+export function resolverRondaDetallada(entrada: Estado, planes: readonly Plan[]): ResolucionDetallada {
   if (entrada.terminado) throw new Error('La partida ya terminó');
   if (planes.length !== entrada.imperios.length) {
     throw new Error(`Hace falta un plan por imperio: hay ${entrada.imperios.length} imperios y ${planes.length} planes`);
@@ -69,43 +100,51 @@ export function resolverRonda(entrada: Estado, planes: readonly Plan[]): Resulta
   const a = new Azar(estado.azar);
   const eventos: Evento[] = [];
   const ids: ImperioId[] = estado.imperios.map((i) => i.id);
-  const rechazar = (imperio: ImperioId, orden: Orden, r: Rechazo): void => {
-    eventos.push({ tipo: 'rechazo', imperio, orden: copiarOrden(orden), rechazo: r });
+  const resultados: (Rechazo | null)[][] = ids.map((id) => (planes[id] as Plan).ordenes.map(() => null));
+  const cupoUsado: number[] = ids.map(() => 0);
+  /** Rechazo con evento. */
+  const rechazar = (imperio: ImperioId, o: Anotada, r: Rechazo): void => {
+    resultados[imperio]![o.i] = r;
+    eventos.push({ tipo: 'rechazo', imperio, orden: copiarOrden(o.orden), rechazo: r });
+  };
+  /** Orden que no se cumple y que el nucleo descarta sin evento (solo queda en resultados). */
+  const marcar = (imperio: ImperioId, i: number, r: Rechazo): void => {
+    resultados[imperio]![i] = r;
   };
 
   // ---------- Paso 0: clima ----------
   const climaId = estado.clima.secuencia[N - 1];
   if (climaId === undefined) throw new Error(`No hay clima para la ronda ${N}`);
   eventos.push({ tipo: 'clima', clima: climaId });
-  const clima = R.climas.find((k) => k.id === climaId);
 
   // ---------- Paso 1: asignaciones (y se anotan las demas ordenes) ----------
-  const ordenesMercado: Orden[][] = ids.map(() => []);
-  const ordenesObra: Orden[][] = ids.map(() => []);
-  const ordenesCrecer: Orden[][] = ids.map(() => []);
+  const ordenesMercado: Anotada[][] = ids.map(() => []);
+  const ordenesObra: Anotada[][] = ids.map(() => []);
+  const ordenesCrecer: Anotada[][] = ids.map(() => []);
   for (const id of ids) {
     const plan = planes[id] as Plan;
-    for (const orden of plan.ordenes) {
+    plan.ordenes.forEach((orden, i) => {
+      const o: Anotada = { orden, i };
       switch (orden.tipo) {
         case 'asignar': {
           const r = validarOrden(estado, id, orden);
-          if (r !== null) rechazar(id, orden, r);
+          if (r !== null) rechazar(id, o, r);
           else (estado.ciudades[orden.ciudad] as Ciudad).tareas = orden.tareas.map(copiarTarea);
           break;
         }
         case 'mercado':
-          (ordenesMercado[id] as Orden[]).push(orden);
+          ordenesMercado[id]!.push(o);
           break;
         case 'construir':
         case 'mejorar':
         case 'fundar':
-          (ordenesObra[id] as Orden[]).push(orden);
+          ordenesObra[id]!.push(o);
           break;
         case 'crecer':
-          (ordenesCrecer[id] as Orden[]).push(orden);
+          ordenesCrecer[id]!.push(o);
           break;
       }
-    }
+    });
   }
 
   // ---------- Paso 2: produccion ----------
@@ -122,8 +161,7 @@ export function resolverRonda(entrada: Estado, planes: readonly Plan[]): Resulta
       }
       const region = estado.mapa.regiones[t.region];
       if (region === undefined) continue;
-      const efecto = clima?.efecto[region.bien] ?? 0;
-      const rinde = Math.max(0, region.calidad * R.rindeFactor[region.bien] + efecto);
+      const rinde = rindeConClima(R, region, climaId);
       (producido[ciudad.imperio] as Record<BienBasico, number>)[region.bien] += rinde;
     }
     obraEjecutada.set(ciudad.id, obras);
@@ -149,32 +187,37 @@ export function resolverRonda(entrada: Estado, planes: readonly Plan[]): Resulta
     const imp = estado.imperios[id]!;
     let cupo = cupoMercado(estado, id);
     const comprometido: Partial<Record<Bien, number>> = {};
-    const tentativas: { bien: Bien; n: number; venta: boolean }[] = [];
-    for (const orden of ordenesMercado[id]!) {
+    const cupoInicial = cupo;
+    const tentativas: { bien: Bien; n: number; venta: boolean; i: number }[] = [];
+    for (const o of ordenesMercado[id]!) {
+      const orden = o.orden;
       if (orden.tipo !== 'mercado') continue;
       const r = validarOrden(estado, id, orden);
       if (r !== null) {
-        rechazar(id, orden, r);
+        rechazar(id, o, r);
         continue;
       }
       const venta = orden.cantidad < 0;
       let n = Math.min(Math.abs(orden.cantidad), cupo);
       if (venta) n = Math.min(n, imp.deposito[orden.bien] - (comprometido[orden.bien] ?? 0));
       n = Math.max(0, n);
+      if (n === 0) marcar(id, o.i, rechazo(cupo === 0 ? 'sin_cupo' : 'faltan_bienes'));
       cupo -= n;
       if (venta) comprometido[orden.bien] = (comprometido[orden.bien] ?? 0) + n;
-      tentativas.push({ bien: orden.bien, n, venta });
+      tentativas.push({ bien: orden.bien, n, venta, i: o.i });
     }
+    cupoUsado[id] = cupoInicial - cupo;
     let presupuesto = imp.moneda;
     for (const t of tentativas) {
       if (t.venta) presupuesto += divPiso(t.n * apertura[t.bien] * (100 - diferencial), 100);
     }
     for (const t of tentativas) {
-      if (!t.venta) {
+      if (!t.venta && t.n > 0) {
         t.n = Math.min(t.n, divPiso(presupuesto, apertura[t.bien]));
         presupuesto -= t.n * apertura[t.bien];
+        if (t.n === 0) marcar(id, t.i, rechazo('falta_moneda'));
       }
-      if (t.n > 0) (t.venta ? ventas[id]! : compras[id]!).push({ bien: t.bien, n: t.n });
+      if (t.n > 0) (t.venta ? ventas[id]! : compras[id]!).push({ bien: t.bien, n: t.n, i: t.i });
     }
   }
   // b) Precio de ejecucion por bien.
@@ -204,7 +247,10 @@ export function resolverRonda(entrada: Estado, planes: readonly Plan[]): Resulta
     const imp = estado.imperios[id]!;
     for (const c of compras[id]!) {
       const n = Math.min(c.n, divPiso(imp.moneda, ejec[c.bien]));
-      if (n <= 0) continue;
+      if (n <= 0) {
+        marcar(id, c.i, rechazo('falta_moneda'));
+        continue;
+      }
       const pago = n * ejec[c.bien];
       imp.moneda -= pago;
       imp.deposito[c.bien] += n;
@@ -224,10 +270,11 @@ export function resolverRonda(entrada: Estado, planes: readonly Plan[]): Resulta
   const ordenImperios = a.mezclar(ids);
   for (const id of ordenImperios) {
     const imp = estado.imperios[id]!;
-    for (const orden of ordenesObra[id]!) {
+    for (const o of ordenesObra[id]!) {
+      const orden = o.orden;
       const r = validarOrden(estado, id, orden);
       if (r !== null) {
-        rechazar(id, orden, r);
+        rechazar(id, o, r);
         continue;
       }
       if (orden.tipo === 'construir') {
@@ -245,16 +292,13 @@ export function resolverRonda(entrada: Estado, planes: readonly Plan[]): Resulta
       } else if (orden.tipo === 'fundar') {
         const analisis = analizarFundacion(estado, id, orden.region);
         if ('rechazo' in analisis) {
-          rechazar(id, orden, analisis.rechazo);
+          rechazar(id, o, analisis.rechazo);
           continue;
         }
         descontar(imp.deposito, R.fundar.costo);
         imp.moneda -= analisis.moneda;
         const region = orden.region;
-        const territorio: RegionId[] = [region];
-        for (const v of estado.mapa.regiones[region]!.vecinos) {
-          if (!estado.ciudades.some((c) => c.territorio.includes(v)) && !territorio.includes(v)) territorio.push(v);
-        }
+        const territorio = territorioNuevo(estado, region);
         const poblacion = R.fundar.poblacionInicial;
         const nueva: Ciudad = {
           id: estado.ciudades.length,
@@ -329,23 +373,31 @@ export function resolverRonda(entrada: Estado, planes: readonly Plan[]): Resulta
   for (const id of ids) {
     const imp = estado.imperios[id]!;
     const pedidas = new Set<CiudadId>();
-    for (const orden of ordenesCrecer[id]!) {
+    for (const o of ordenesCrecer[id]!) {
+      const orden = o.orden;
       if (orden.tipo !== 'crecer') continue;
       // La repeticion se mira primero: si la primera orden hizo crecer la ciudad hasta su
       // tope, la segunda es 'crecer_repetido' y no 'tope_poblacion'.
       if (pedidas.has(orden.ciudad)) {
-        rechazar(id, orden, rechazo('crecer_repetido'));
+        rechazar(id, o, rechazo('crecer_repetido'));
         continue;
       }
       pedidas.add(orden.ciudad);
       const r = validarOrden(estado, id, orden);
       if (r !== null) {
-        rechazar(id, orden, r);
+        rechazar(id, o, r);
         continue;
       }
       const ciudad = estado.ciudades[orden.ciudad]!;
-      const costo = R.factorGranoCrecer * ciudad.poblacion;
-      if (tuvoHambre[id] || imp.deposito.grano < costo) continue;
+      const costo = costoCrecer(estado, ciudad.id);
+      if (tuvoHambre[id]) {
+        marcar(id, o.i, NO_CRECE_CON_HAMBRE);
+        continue;
+      }
+      if (imp.deposito.grano < costo) {
+        marcar(id, o.i, NO_CRECE_SIN_GRANO);
+        continue;
+      }
       imp.deposito.grano -= costo;
       ciudad.poblacion += 1;
       eventos.push({ tipo: 'crecimiento', imperio: id, ciudad: ciudad.id });
@@ -381,5 +433,5 @@ export function resolverRonda(entrada: Estado, planes: readonly Plan[]): Resulta
     estado.ronda = N + 1;
   }
   estado.azar = a.estado();
-  return { estado, eventos };
+  return { estado, eventos, resultados, cupoUsado };
 }

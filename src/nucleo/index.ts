@@ -164,6 +164,48 @@
  *   - siempre: 'clima', 'precio', 'obraTerminada', 'fundacion', 'crecimiento', 'fin';
  *   - solo los propios: 'rechazo', 'produccion', 'mercado', 'obraIniciada', 'consumo',
  *     'hambre', 'desperdicio'.
+ *
+ * =====================================================================
+ * QUÉ PASARÍA SI (prever, opcionesFundar, rindeRegion, costoCrecer) — Hito 2
+ * =====================================================================
+ * Consultas para la interfaz, que arma un Plan borrador sobre la Vista. Usan el código de
+ * las reglas (no copias), así la pantalla nunca se desvía del núcleo.
+ * prever(vista, plan): qué pasaría con MI imperio si la ronda se resolviera ahora con ese
+ *   plan y los rivales no hicieran nada. Arma un Estado hipotético con lo que muestra la
+ *   Vista (rivales con su moneda visible, depósito vacío y ciudades sin tareas ni obra;
+ *   clima de la ronda = vista.climaActual; azar fijo) y corre resolverRonda con plan vacío
+ *   para los rivales.
+ *   - Producción, consumo, hambre, obras, crecimiento y desperdicio son EXACTOS (el clima de
+ *     la ronda ya se conoce y nada de eso depende de los rivales).
+ *   - El mercado es una ESTIMACIÓN: supone que nadie más opera. Si los rivales compran o
+ *     venden el mismo bien, el precio de ejecución real cambia. Una fundación también
+ *     puede fallar si un rival funda antes en la misma región.
+ *   - rechazos[i] (uno por orden, en el orden del plan): null si se cumpliría (una orden de
+ *     mercado recortada en parte cuenta como cumplida; la cantidad real está en el evento
+ *     'mercado'), o el rechazo. Incluye las que resolverRonda descarta sin evento:
+ *       mercado recortada a 0 por cupo           → 'sin_cupo'
+ *       venta recortada a 0 por existencias      → 'faltan_bienes'
+ *       compra recortada a 0 por presupuesto o al
+ *         precio de ejecución (pasos 3a y 3d)     → 'falta_moneda'
+ *       crecer sin grano después de comer o con hambre → 'faltan_bienes' (motivo propio)
+ *   - eventos: mis eventos de la ronda (los de eventosPara con imperio === yo), sin 'clima',
+ *     'precio' ni 'fin'.
+ *   - cupoUsado: cupo consumido en el paso 3a (después de recortar por cupo y existencias;
+ *     una compra que después se recorta por presupuesto no devuelve cupo, como en el paso
+ *     3a). cupoTotal = cupoMercado(vista, yo).
+ *   - Si vista.terminado: devuelve mi imperio y mis ciudades tal cual, sin eventos, con
+ *     rechazos todos null y cupoUsado 0.
+ *   - Pura y determinista: no modifica la vista ni el plan, y no comparte objetos con ellos.
+ * opcionesFundar(vista): una entrada por cada región LIBRE y AL ALCANCE (por tierra o por
+ *   mar, desde alguna ciudad propia), por id de región. origen/porMar/moneda según la regla
+ *   de fundar (ver validarOrden); si no hay origen con población, origen = null, porMar =
+ *   true solo si ninguna ciudad llega por tierra, y la moneda se calcula con ese porMar.
+ *   territorio = la región más sus vecinas que no estén en el territorio de ninguna ciudad.
+ *   rechazo = null si hoy se puede, o 'sin_colonos', 'faltan_bienes' o 'falta_moneda'
+ *   (el primero que falle, en ese orden).
+ * rindeRegion(fuente, region): max(0, calidad × R.rindeFactor[bien] + efecto del clima de la
+ *   ronda en curso). Con una Vista, vista.climaActual; con un Estado, secuencia[N − 1].
+ * costoCrecer(fuente, ciudad): R.factorGranoCrecer × población actual de la ciudad.
  */
 import type {
   Bien,
@@ -171,10 +213,14 @@ import type {
   Estado,
   Evento,
   ImperioId,
+  CiudadId,
   Mapa,
+  OpcionFundar,
   Orden,
   Plan,
+  Prevision,
   Rechazo,
+  RegionId,
   Reglas,
   ResultadoRonda,
   Vista,
@@ -183,13 +229,16 @@ import { crearPartida as crearPartidaImpl } from './crear.ts';
 import { validarOrden as validarOrdenImpl } from './validar.ts';
 import { resolverRonda as resolverRondaImpl } from './ronda.ts';
 import {
+  costoCrecer as costoCrecerImpl,
   cupoMercado as cupoMercadoImpl,
+  rindeRegion as rindeRegionImpl,
   monedaNeta as monedaNetaImpl,
   precioEjecucion as precioEjecucionImpl,
   prestigio as prestigioImpl,
   topeDeposito as topeDepositoImpl,
 } from './consultas.ts';
 import { eventosPara as eventosParaImpl, vista as vistaImpl } from './vista.ts';
+import { opcionesFundar as opcionesFundarImpl, prever as preverImpl } from './prever.ts';
 
 export type * from './tipos.ts';
 export { BIENES, BIENES_BASICOS, BIENES_ELABORADOS } from './tipos.ts';
@@ -242,4 +291,27 @@ export function cupoMercado(estado: Estado | Vista, imperio: ImperioId): number 
  */
 export function precioEjecucion(estado: Estado | Vista, bien: Bien, netoEstimado: number): number {
   return precioEjecucionImpl(estado, bien, netoEstimado);
+}
+
+/**
+ * Qué pasaría con MI imperio si la ronda se resolviera ahora con ese plan y los rivales no
+ * hicieran nada. Producción y consumo exactos; mercado estimado (supone que nadie más opera).
+ */
+export function prever(vista: Vista, plan: Plan): Prevision {
+  return preverImpl(vista, plan);
+}
+
+/** Lo que rinde esa región si se la trabaja en la ronda actual (con el clima de la ronda). */
+export function rindeRegion(fuente: Estado | Vista, region: RegionId): number {
+  return rindeRegionImpl(fuente, region);
+}
+
+/** Dónde puedo fundar: cada región libre y al alcance, con origen, costo, territorio y rechazo. */
+export function opcionesFundar(vista: Vista): OpcionFundar[] {
+  return opcionesFundarImpl(vista);
+}
+
+/** Grano que cuesta crecer esa ciudad ahora. */
+export function costoCrecer(fuente: Estado | Vista, ciudad: CiudadId): number {
+  return costoCrecerImpl(fuente, ciudad);
 }

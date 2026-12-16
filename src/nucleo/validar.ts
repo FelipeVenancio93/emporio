@@ -35,6 +35,7 @@ const MOTIVOS: Record<CodigoRechazo, string> = {
   region_ocupada: 'Esa región ya es territorio de una ciudad.',
   region_lejana: 'Esa región está fuera de alcance.',
   sin_colonos: 'Ninguna ciudad al alcance tiene pobladores para mandar colonos.',
+  sin_cupo: 'No queda cupo de mercado en esta ronda.',
   cantidad_invalida: 'La cantidad tiene que ser un entero distinto de cero.',
 };
 
@@ -132,12 +133,42 @@ export function analizarFundacion(
   imperio: ImperioId,
   region: RegionId,
 ): { rechazo: Rechazo } | { moneda: number; porMar: boolean; origen: CiudadId } {
+  const e = estudiarFundacion(fuente, imperio, region);
+  if (e.alcance !== 'si') return { rechazo: rechazo(e.alcance === 'ocupada' ? 'region_ocupada' : 'region_lejana') };
+  if (e.rechazo !== null || e.origen === null) return { rechazo: e.rechazo ?? rechazo('sin_colonos') };
+  return { moneda: e.moneda, porMar: e.porMar, origen: e.origen };
+}
+
+/** Estudio completo de una fundacion (lo usan analizarFundacion y opcionesFundar). */
+export type EstudioFundacion =
+  | { alcance: 'ocupada' | 'lejana' }
+  | {
+      alcance: 'si';
+      /** null si ninguna ciudad que alcanza tiene poblacion para mandar colonos. */
+      origen: CiudadId | null;
+      /** Con origen: como llega el origen. Sin origen: true si ninguna ciudad llega por tierra. */
+      porMar: boolean;
+      moneda: number;
+      rechazo: Rechazo | null;
+    };
+
+/** Territorio que tendria una colonia en `region`: la region mas las vecinas libres. */
+export function territorioNuevo(fuente: Estado | Vista, region: RegionId): RegionId[] {
+  const ciudades = todasLasCiudades(fuente);
+  const territorio: RegionId[] = [region];
+  for (const v of fuente.mapa.regiones[region]?.vecinos ?? []) {
+    if (!ciudades.some((c) => c.territorio.includes(v)) && !territorio.includes(v)) territorio.push(v);
+  }
+  return territorio;
+}
+
+export function estudiarFundacion(fuente: Estado | Vista, imperio: ImperioId, region: RegionId): EstudioFundacion {
   const R = fuente.reglas;
   const mapa = fuente.mapa;
   const existe = Number.isInteger(region) && region >= 0 && region < mapa.regiones.length;
-  if (!existe) return { rechazo: rechazo('region_lejana') };
+  if (!existe) return { alcance: 'lejana' };
   for (const c of todasLasCiudades(fuente)) {
-    if (c.territorio.includes(region)) return { rechazo: rechazo('region_ocupada') };
+    if (c.territorio.includes(region)) return { alcance: 'ocupada' };
   }
   const { deposito, moneda } = depositoYMoneda(fuente, imperio);
 
@@ -147,7 +178,7 @@ export function analizarFundacion(
     if (alcanzaPorTierra(mapa, [c.region], region, R.fundar.distanciaTierra)) alcanzan.push({ ciudad: c, porMar: false });
     else if (alcanzaPorMar(mapa, [c.region], region, R.fundar.distanciaMar)) alcanzan.push({ ciudad: c, porMar: true });
   }
-  if (alcanzan.length === 0) return { rechazo: rechazo('region_lejana') };
+  if (alcanzan.length === 0) return { alcance: 'lejana' };
 
   // Origen: poblacion suficiente; primero por tierra, despues mayor poblacion, despues menor id.
   const minima = Math.max(R.fundar.poblacionMinima, R.fundar.colonos + 1);
@@ -155,12 +186,13 @@ export function analizarFundacion(
     .filter((a) => a.ciudad.poblacion >= minima)
     .sort((x, y) => Number(x.porMar) - Number(y.porMar) || y.ciudad.poblacion - x.ciudad.poblacion || x.ciudad.id - y.ciudad.id);
   const elegido = candidatos[0];
-  if (elegido === undefined) return { rechazo: rechazo('sin_colonos') };
-
-  if (!cubreCosto(deposito, R.fundar.costo)) return { rechazo: rechazo('faltan_bienes') };
-  const necesaria = R.fundar.moneda + (elegido.porMar ? R.fundar.recargoPorMar : 0);
-  if (moneda < necesaria) return { rechazo: rechazo('falta_moneda') };
-  return { moneda: necesaria, porMar: elegido.porMar, origen: elegido.ciudad.id };
+  const porMar = elegido !== undefined ? elegido.porMar : alcanzan.every((a) => a.porMar);
+  const necesaria = R.fundar.moneda + (porMar ? R.fundar.recargoPorMar : 0);
+  const base = { alcance: 'si' as const, origen: elegido?.ciudad.id ?? null, porMar, moneda: necesaria };
+  if (elegido === undefined) return { ...base, rechazo: rechazo('sin_colonos') };
+  if (!cubreCosto(deposito, R.fundar.costo)) return { ...base, rechazo: rechazo('faltan_bienes') };
+  if (moneda < necesaria) return { ...base, rechazo: rechazo('falta_moneda') };
+  return { ...base, rechazo: null };
 }
 
 export function validarOrden(fuente: Estado | Vista, imperio: ImperioId, orden: Orden): Rechazo | null {

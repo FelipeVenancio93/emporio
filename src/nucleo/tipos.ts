@@ -271,6 +271,8 @@ export type CodigoRechazo =
   | 'region_ocupada'
   | 'region_lejana'
   | 'sin_colonos'
+  /** Solo en prever(): una orden de mercado que quedó en 0 porque no quedaba cupo. */
+  | 'sin_cupo'
   | 'cantidad_invalida';
 
 export interface Rechazo {
@@ -357,6 +359,38 @@ export interface Vista {
   mercado: Mercado;
   terminado: boolean;
   ganador: ImperioId | null;
+}
+
+// ---------- Previsión (Hito 2: consultas para la interfaz) ----------
+
+/** Qué pasaría con MI imperio si la ronda se resolviera ahora con un plan. Ver prever() en index.ts. */
+export interface Prevision {
+  /** Mi imperio como quedaría al cierre de la ronda (moneda y depósito estimados). */
+  imperio: Imperio;
+  /** Mis ciudades como quedarían al cierre (incluye las que se fundarían). */
+  ciudades: Ciudad[];
+  /** Mis eventos de la ronda, con el mismo formato que eventosPara(): producción, mercado,
+   *  rechazos, obras, fundaciones, consumo, hambre, crecimiento, desperdicio. Sin 'clima',
+   *  'precio' ni 'fin'. */
+  eventos: Evento[];
+  /** Por cada orden del plan, en el mismo orden: null si se cumpliría, o el rechazo. */
+  rechazos: (Rechazo | null)[];
+  /** Unidades de cupo de mercado usadas por el plan (después de recortes) y cupo total. */
+  cupoUsado: number;
+  cupoTotal: number;
+}
+
+export interface OpcionFundar {
+  region: RegionId;
+  /** Ciudad de la que saldrían los colonos; null si ninguna de las que alcanzan tiene población. */
+  origen: CiudadId | null;
+  porMar: boolean;
+  /** Moneda que costaría (incluye el recargo por mar si corresponde). */
+  moneda: number;
+  /** Territorio que tendría la colonia si se fundara ahora (su región + vecinas libres). */
+  territorio: RegionId[];
+  /** null si hoy se puede; si no, por qué (sin_colonos, faltan_bienes, falta_moneda). */
+  rechazo: Rechazo | null;
 }
 
 // ---------- IA ----------
