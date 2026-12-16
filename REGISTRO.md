@@ -117,5 +117,5 @@ Todos en `src/datos/reglas.ts`. Son valores de diseño, a reemplazar por medidos
 | 12 | Barra de tiempo recargada; faltaba avisar el tope al comprar; un imperio era negro como la interfaz | Barra de una línea con detalle al tocar; aviso de tope; color cambiado |
 
 ### Pendiente antes del primer push (Hito 2)
-- Los commits locales de Emporio están firmados con el correo de trabajo de Felipe (se copió del repo `patente`). Sus juegos ya publicados en GitHub usan su correo personal. Como el repositorio va a ser público, hay que decidir con él el correo ANTES de subir: nada está subido todavía, así que se puede corregir la autoría local sin forzar nada.
+- Resuelto el 2026-12-16: Felipe eligió firmar con su correo personal (el que usan sus otros juegos publicados). Se reescribió la autoría de los 18 commits locales y del tag `hito-1`; contenido, mensajes y fechas verificados idénticos. No hizo falta forzar nada porque no había nada subido.
 - Felipe tiene que crear el repositorio en GitHub (o autorizarlo) y activar Pages. Antes del push se le lista qué archivos suben; el GDD, el plan y el registro quedarían públicos.
