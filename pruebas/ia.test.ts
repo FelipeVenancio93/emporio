@@ -9,9 +9,9 @@ import { jugarPartida } from '../src/sim/partida.ts';
 
 /**
  * Umbral de ordenes rechazadas. Medido el 2026-12-16 con 100 partidas por variante:
- * 0,19% a 0,58%, todas 'region_ocupada' (dos imperios fundan en la misma region, o en una
- * que el otro acaba de reclamar, en la misma ronda: con turnos simultaneos no se puede
- * evitar del todo). Se fija el 2% para dejar margen.
+ * 0,19% a 0,58% con las reglas viejas y 0,02% a 0,28% con el colono, todas 'region_ocupada'
+ * (dos imperios fundan en la misma region, o en una que el otro acaba de reclamar, en la
+ * misma ronda: con turnos simultaneos no se puede evitar del todo). Se fija el 2%.
  */
 const UMBRAL_RECHAZO = 0.02;
 /** Rechazos que NO son choques de fundacion: tienen que ser practicamente nulos. */
@@ -22,6 +22,7 @@ describe('iaBasica', () => {
     let ordenes = 0;
     let rechazos = 0;
     let otros = 0;
+    let sinColonos = 0;
     for (let s = 1; s <= 50; s++) {
       const r = jugarPartida({ semilla: s, decisores: [iaBasica, iaBasica, iaBasica, iaBasica] });
       expect(r.estado.terminado).toBe(true);
@@ -31,12 +32,25 @@ describe('iaBasica', () => {
         for (const [codigo, n] of Object.entries(m.rechazos)) {
           rechazos += n ?? 0;
           if (codigo !== 'region_ocupada') otros += n ?? 0;
+          if (codigo === 'sin_colonos') sinColonos += n ?? 0;
         }
       }
     }
     expect(ordenes).toBeGreaterThan(0);
     expect(rechazos / ordenes).toBeLessThan(UMBRAL_RECHAZO);
     expect(otros / ordenes).toBeLessThan(UMBRAL_OTROS);
+    // Con el colono, nunca manda una fundacion sin ciudad de origen posible.
+    expect(sinColonos).toBe(0);
+  });
+
+  it('con fundar sin colono (reglas viejas) tambien juega sin rechazos raros', () => {
+    const reglas = structuredClone(REGLAS);
+    reglas.fundar.poblacionMinima = 0;
+    reglas.fundar.colonos = 0;
+    for (let s = 1; s <= 10; s++) {
+      const r = jugarPartida({ semilla: s, reglas, decisores: [iaBasica, iaAutarquica, iaBasica, iaAutarquica] });
+      for (const m of r.rondas) for (const c of Object.keys(m.rechazos)) expect(c).toBe('region_ocupada');
+    }
   });
 
   it('no deja ociosos evitables (pobladores sin tarea habiendo region libre en su territorio)', () => {

@@ -18,6 +18,7 @@ import { REGLAS } from '../datos/reglas.ts';
 import { iaAutarquica } from '../ia/autarquica.ts';
 import { iaBasica } from '../ia/basica.ts';
 import { generarMapa } from '../mapa/generar.ts';
+import type { OpcionesMapa } from '../mapa/generar.ts';
 import { BIENES_BASICOS } from '../nucleo/index.ts';
 import type { Decisor, Reglas } from '../nucleo/index.ts';
 import { agregarVariante, COMO_LEER } from './metricas.ts';
@@ -50,6 +51,8 @@ interface Variante {
   nombre: string;
   descripcion: string;
   reglas: Reglas;
+  /** Opciones del generador de mapas ({} = las de siempre). */
+  opcionesMapa: OpcionesMapa;
   partidas: number;
   asientos: string;
   sentar: (semilla: number) => Asiento[];
@@ -61,42 +64,41 @@ function copiaReglas(cambio: (r: Reglas) => void): Reglas {
   return r;
 }
 
+/** Mapa como antes de acotar el grano inicial (mismo mapa que el generador viejo). */
+const GRANO_DESPAREJO: OpcionesMapa = { granoInicial: { min: 1, max: 99 } };
+
+function sinColono(r: Reglas): void {
+  r.fundar.poblacionMinima = 0;
+  r.fundar.colonos = 0;
+}
+
 function variantes(n: number): Variante[] {
   const cuatroBasicas = (): Asiento[] => [BASICA, BASICA, BASICA, BASICA];
+  const base = (nombre: string, descripcion: string, cambio: (r: Reglas) => void, opcionesMapa: OpcionesMapa = {}): Variante => ({
+    nombre,
+    descripcion,
+    reglas: copiaReglas(cambio),
+    opcionesMapa,
+    partidas: n,
+    asientos: '4 x basica',
+    sentar: cuatroBasicas,
+  });
   return [
+    base('propuesta', 'REGLAS y mapa por defecto: fundar cuesta un colono, grano inicial acotado (suma 2 a 4), grano rinde doble. 4 IA basicas.', () => {}),
+    base('sin_colono', 'Como propuesta pero fundar.poblacionMinima = 0 y fundar.colonos = 0 (fundar no cuesta pobladores).', sinColono),
+    base('grano_desparejo', 'Como propuesta pero mapa con granoInicial = {min: 1, max: 99} (el grano inicial de antes).', () => {}, GRANO_DESPAREJO),
+    base('anterior', 'Las dos reglas viejas a la vez: sin colono y grano desparejo (comparable con la propuesta de la primera corrida).', sinColono, GRANO_DESPAREJO),
+    base('grano_simple', 'Como propuesta pero rindeFactor.grano = 1 (regla literal del GDD).', (r) => {
+      r.rindeFactor.grano = 1;
+    }),
     {
-      nombre: 'propuesta',
-      descripcion: 'REGLAS tal cual (grano rinde doble), 4 IA basicas.',
-      reglas: copiaReglas(() => {}),
-      partidas: n,
-      asientos: '4 x basica',
-      sentar: cuatroBasicas,
-    },
-    {
-      nombre: 'grano_simple',
-      descripcion: 'Como propuesta pero rindeFactor.grano = 1 (regla literal del GDD).',
-      reglas: copiaReglas((r) => {
-        r.rindeFactor.grano = 1;
-      }),
-      partidas: n,
-      asientos: '4 x basica',
-      sentar: cuatroBasicas,
-    },
-    {
-      nombre: 'meta_prueba',
-      descripcion: 'Como propuesta pero prestigioMeta = 3, para ejercitar el final por meta.',
-      reglas: copiaReglas((r) => {
+      ...base('meta_prueba', 'Como propuesta pero prestigioMeta = 3, para ejercitar el final por meta.', (r) => {
         r.prestigioMeta = 3;
       }),
       partidas: Math.max(1, Math.round(n * 0.3)),
-      asientos: '4 x basica',
-      sentar: cuatroBasicas,
     },
     {
-      nombre: 'con_autarquicos',
-      descripcion: '2 IA basicas y 2 autarquicas (nunca usan el mercado), con REGLAS tal cual.',
-      reglas: copiaReglas(() => {}),
-      partidas: n,
+      ...base('con_autarquicos', '2 IA basicas y 2 autarquicas (nunca usan el mercado), con REGLAS y mapa por defecto.', () => {}),
       asientos:
         'Mezcla k = semilla mod 6 de: [B,B,A,A] [B,A,B,A] [B,A,A,B] [A,B,B,A] [A,B,A,B] [A,A,B,B] (B = basica, A = autarquica). Cada asiento es basica en 3 de las 6 mezclas.',
       sentar: (semilla) => MEZCLAS[((semilla % 6) + 6) % 6]!,
@@ -139,12 +141,14 @@ export function correrTodo(partidas: number, semillaInicial: number): { archivo:
     invariantes: { rondasRevisadas: 0, violaciones: 0, ejemplos: [] },
   };
   const resultados: Record<string, ResultadoVariante> = {};
-  const mapas = new Map<number, ReturnType<typeof generarMapa>>();
-  const mapaDe = (s: number): ReturnType<typeof generarMapa> => {
-    let m = mapas.get(s);
+  // Cache de mapas por (opciones, semilla): varias variantes juegan el mismo mapa.
+  const mapas = new Map<string, ReturnType<typeof generarMapa>>();
+  const mapaDe = (s: number, opciones: OpcionesMapa): ReturnType<typeof generarMapa> => {
+    const clave = `${JSON.stringify(opciones)}|${s}`;
+    let m = mapas.get(clave);
     if (m === undefined) {
-      m = generarMapa(s);
-      mapas.set(s, m);
+      m = generarMapa(s, opciones);
+      mapas.set(clave, m);
     }
     return m;
   };
@@ -163,7 +167,8 @@ export function correrTodo(partidas: number, semillaInicial: number): { archivo:
           reglas: v.reglas,
           decisores: asientos.map((a) => a.decisor),
           nombres: asientos.map((a) => a.nombre),
-          mapa: mapaDe(s),
+          opcionesMapa: v.opcionesMapa,
+          mapa: mapaDe(s, v.opcionesMapa),
         });
         datos.push({ rondas: r.rondas, partida: r.partida });
         verif.partidasSinError++;
@@ -191,6 +196,7 @@ export function correrTodo(partidas: number, semillaInicial: number): { archivo:
         reglas: v.reglas,
         decisores: asientos.map((a) => a.decisor),
         nombres: asientos.map((a) => a.nombre),
+        opcionesMapa: v.opcionesMapa,
       });
       revisadas.push(s);
       verif.determinismo.comparadas++;
@@ -207,6 +213,7 @@ export function correrTodo(partidas: number, semillaInicial: number): { archivo:
         semillas: { desde: semillaInicial, hasta },
         asientos: v.asientos,
         reglas: v.reglas,
+        opcionesMapa: v.opcionesMapa,
         errores,
       },
       datos,
@@ -216,7 +223,7 @@ export function correrTodo(partidas: number, semillaInicial: number): { archivo:
   const archivo: ArchivoSim = {
     formato: 'emporio-sim-hito1/1',
     descripcion:
-      'Simulacion del Hito 1 de Emporio: partidas IA contra IA sin pantalla, con las variantes de reglas propuesta, grano_simple, meta_prueba y con_autarquicos.',
+      'Simulacion del Hito 1 de Emporio (segunda pasada): partidas IA contra IA sin pantalla. Variantes: propuesta, sin_colono, grano_desparejo, anterior, grano_simple, meta_prueba, con_autarquicos.',
     comoLeer: COMO_LEER,
     verificaciones: verif,
     variantes: resultados,

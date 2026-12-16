@@ -1,9 +1,9 @@
 /**
  * UNA PARTIDA SIN PANTALLA.
  *
- *   jugarPartida({ semilla, reglas?, decisores, nombres?, mapa?, guardarEventos? })
+ *   jugarPartida({ semilla, reglas?, decisores, nombres?, opcionesMapa?, mapa?, guardarEventos? })
  *
- * 1. mapa = generarMapa(semilla) (o el que se pase, que tiene que ser ese mismo).
+ * 1. mapa = generarMapa(semilla, opcionesMapa) (o el que se pase, que tiene que ser ese mismo).
  * 2. estado = crearPartida({ semilla, mapa, reglas }).
  * 3. Cada ronda, a cada imperio i: plan = decisores[i](vista(estado, i), azar), con
  *      azar = new Azar(semillaDecisor(semilla, i, ronda)).
@@ -23,6 +23,7 @@ import { Azar, BIENES, crearPartida, resolverRonda, vista } from '../nucleo/inde
 import type { Decisor, Estado, Evento, Mapa, Plan, Reglas } from '../nucleo/index.ts';
 import { medirRonda } from './metricas.ts';
 import type { MetricasPartida, MetricasRonda } from './metricas.ts';
+import type { OpcionesMapa } from '../mapa/generar.ts';
 
 export function semillaDecisor(semilla: number, imperio: number, ronda: number): number {
   let h = semilla >>> 0;
@@ -39,7 +40,9 @@ export interface OpcionesPartida {
   decisores: readonly Decisor[];
   /** Nombre de cada decisor, para las metricas (por defecto "ia0", "ia1"...). */
   nombres?: readonly string[];
-  /** Mapa ya generado con generarMapa(semilla), para no regenerarlo. */
+  /** Opciones del generador de mapas (por ejemplo granoInicial). Por defecto, las del generador. */
+  opcionesMapa?: OpcionesMapa;
+  /** Mapa ya generado con generarMapa(semilla, opcionesMapa), para no regenerarlo. */
   mapa?: Mapa;
   /** Guarda los eventos y planes de cada ronda (para pruebas; ocupa memoria). */
   guardarEventos?: boolean;
@@ -79,7 +82,7 @@ export function revisarInvariantes(e: Estado): string[] {
 export function jugarPartida(opciones: OpcionesPartida): ResultadoPartida {
   const { semilla, decisores } = opciones;
   const reglas = opciones.reglas ?? REGLAS;
-  const mapa = opciones.mapa ?? generarMapa(semilla);
+  const mapa = opciones.mapa ?? generarMapa(semilla, opciones.opcionesMapa);
   if (decisores.length !== mapa.inicios.length) {
     throw new Error(`Hacen falta ${mapa.inicios.length} decisores y hay ${decisores.length}`);
   }
@@ -139,6 +142,10 @@ export function jugarPartida(opciones: OpcionesPartida): ResultadoPartida {
     ciudadesFinal: estado.imperios.map((i) => propias(i.id).length),
     nivel2Final: estado.imperios.map((i) => propias(i.id).filter((c) => c.nivel >= 2).length),
     poblacionFinal: estado.imperios.map((i) => propias(i.id).reduce((s, c) => s + c.poblacion, 0)),
+    almacenesFinal: estado.imperios.map((i) => propias(i.id).reduce((s, c) => s + c.edificios.filter((e) => e === 'almacen').length, 0)),
+    mercadosFinal: estado.imperios.map((i) => propias(i.id).reduce((s, c) => s + c.edificios.filter((e) => e === 'mercado').length, 0)),
+    // Las capitales son las ciudades 0..n-1; el resto son colonias fundadas.
+    territorioColonias: estado.ciudades.slice(n).map((c) => c.territorio.length),
     primeraFundacion,
     primeraCiudad,
     territorioInicial,

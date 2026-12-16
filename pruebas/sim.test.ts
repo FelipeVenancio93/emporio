@@ -81,7 +81,7 @@ describe('jugarPartida', () => {
       return { rondas: r.rondas, partida: r.partida };
     });
     const v = agregarVariante(
-      { nombre: 'x', descripcion: 'x', partidas: 3, semillas: { desde: 1, hasta: 3 }, asientos: '4 x basica', reglas: REGLAS, errores: [] },
+      { nombre: 'x', descripcion: 'x', partidas: 3, semillas: { desde: 1, hasta: 3 }, asientos: '4 x basica', reglas: REGLAS, opcionesMapa: {}, errores: [] },
       datos,
     );
     expect(v.partidasSinError).toBe(3);

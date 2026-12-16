@@ -1,0 +1,95 @@
+<!--
+  Lectura del Hito 1, escrita por el orquestador a partir de salida/sim_hito1.json.
+  El generador del reporte inserta este fragmento tal cual. Cada cifra de acá tiene que
+  coincidir con el JSON: si se vuelve a simular con otras reglas, hay que revisarla.
+-->
+<section id="lectura">
+  <h2>En una frase</h2>
+  <p class="destacado">
+    La economía básica funciona: el que comercia le gana al que no, nadie tiene ventaja por
+    el orden de juego y las 6.300 partidas simuladas terminaron sin un solo error. En el
+    camino aparecieron dos problemas de diseño; los dos tienen un arreglo ya probado.
+  </p>
+
+  <h2>Qué se probó</h2>
+  <p>
+    Cuatro rivales manejados por la máquina jugaron 6.300 partidas completas, en siete
+    tandas que usan los mismos mapas y cambian una sola regla por vez. Así se puede ver
+    qué efecto tiene cada regla y no confundirlo con la suerte del mapa.
+  </p>
+  <p>
+    En este hito todavía no hay rutas, tratos, elaborados, piratas ni crédito. Solo
+    población, producción, clima, mercado, ciudades y edificios de la primera era.
+  </p>
+
+  <h2>Lo que funciona</h2>
+  <ul>
+    <li><strong>Comerciar es obligatorio.</strong> Rivales que usan el mercado contra rivales que no: los primeros ganan el 48,5% de las veces; los segundos, el 1,55%.</li>
+    <li><strong>No hay ventaja por orden de juego.</strong> Los cuatro asientos ganan entre 24,6% y 25,4%.</li>
+    <li><strong>El mercado no se puede exprimir.</strong> Comprar y revender a la ronda siguiente pierde plata en todos los casos probados.</li>
+    <li><strong>El pronóstico acierta lo que promete:</strong> 70,09% a una ronda y 50,14% a dos, medido en 48.000 rondas.</li>
+  </ul>
+
+  <h2>Los dos problemas que aparecieron</h2>
+  <h3>1. El grano inicial decidía la partida</h3>
+  <p>
+    Con el reparto original, el que arrancaba con una sola región de grano de la peor
+    calidad ganaba el 2,4% de las veces, y el que arrancaba con mucho grano, el 72,3%.
+    Todos necesitan grano siempre, así que repartirlo tan desparejo condenaba a un
+    tercio de los imperios antes de la primera decisión.
+  </p>
+  <p>
+    <strong>Arreglo probado:</strong> todos arrancan con una cantidad de grano parecida y
+    las diferencias quedan en los otros cuatro bienes. La brecha baja a 16,1% contra
+    32,3%. Es mucho mejor, pero no es pareja todavía.
+  </p>
+
+  <h3>2. Todos fundaban en la primera ronda</h3>
+  <p>
+    Fundar una colonia se podía pagar con lo que traías de arranque, así que la tierra
+    libre se repartía en la ronda 1, por sorteo, sin que nadie hubiera decidido nada.
+  </p>
+  <p>
+    <strong>Arreglo probado:</strong> fundar cuesta un colono, que sale de una ciudad con
+    3 o más pobladores. La primera fundación pasa de la ronda 1 a la ronda 5 y los
+    choques por la misma región bajan a la mitad. La cantidad total de ciudades no
+    cambia: 2,51 por imperio en los dos casos. La expansión no se frena, se corre.
+  </p>
+
+  <h2>Lo que confirmó una sospecha</h2>
+  <p>
+    El documento de diseño decía que cada región rinde su calidad y cada poblador come 1
+    de grano. Con esa regla literal, el 66,2% de los imperios nunca llega a fundar una
+    segunda ciudad y en la última ronda el 18,3% pasa hambre. Con el grano rindiendo
+    el doble, esos números bajan a 20,8% y 3,5%.
+  </p>
+
+  <h2>Lo que sigue flojo</h2>
+  <ul>
+    <li><strong>El grano todavía pesa.</strong> Arrancar con poco grano sigue valiendo la mitad de chances que arrancar con mucho.</li>
+    <li><strong>Uno de cada cinco imperios nunca funda.</strong> Con 44 regiones no hay tierra para todos.</li>
+    <li><strong>Las colonias quedan chicas.</strong> El 23% nace con una sola región para trabajar, y le sobra gente sin tarea.</li>
+    <li><strong>La plata no tiene destino y los bienes que no son grano se abaratan toda la partida.</strong> Es esperable: todavía no existe nada caro para comprar. Si sigue pasando cuando haya elaborados y rutas, ahí sí es un problema.</li>
+    <li><strong>Nadie llega a 10 de prestigio.</strong> El ganador promedia 3,52, porque por ahora solo puntúan las Ciudades.</li>
+  </ul>
+
+  <h2>Hasta dónde vale esta medición</h2>
+  <p>
+    Los rivales de este hito son simples y juegan todos con la misma receta: primero
+    mejorar a Ciudad, después mandar colonos. Otra receta daría otros números de
+    fundación. Lo que es sólido es la comparación entre tandas, porque todas usan los
+    mismos mapas y los mismos rivales.
+  </p>
+
+  <h2>Lo que hay que decidir</h2>
+  <p>Siete reglas que cambian o completan el documento de diseño. Las cuatro primeras tienen datos en este reporte.</p>
+  <ol>
+    <li>El grano rinde el doble que los demás bienes.</li>
+    <li>Todos los imperios arrancan con una cantidad de grano parecida.</li>
+    <li>Fundar una colonia cuesta un colono de una ciudad con 3 o más pobladores.</li>
+    <li>El precio que pagás en el mercado incluye la mitad del movimiento que provocan las órdenes de esa ronda.</li>
+    <li>La moneda se multiplica por 10 (el grano vale 30, no 3), para que los redondeos no distorsionen.</li>
+    <li>Se puede fundar hasta a 2 regiones por tierra, o por mar entre costas cercanas pagando un recargo.</li>
+    <li>De los rivales se ve la moneda, el prestigio, las ciudades y los edificios; no se ve el depósito ni a qué se dedica su gente.</li>
+  </ol>
+</section>

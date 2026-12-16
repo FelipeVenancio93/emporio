@@ -23,10 +23,27 @@
  * mas cercano sobre los valores ordenados: pk = valor en la posicion ceil(k/100 · n) − 1.
  * La media se redondea a 3 decimales. Con n = 0 todos los campos valen null.
  *
+ * Metricas agregadas en la segunda pasada (todas por variante):
+ *   - porPartida.porCalidadGranoInicial: tasa de victoria y prestigio medio por suma de
+ *     calidad de grano del territorio inicial (LA metrica para juzgar el arreglo del grano).
+ *   - porPartida.primeraFundacion.histograma / primeraCiudad.histograma: imperios por ronda
+ *     del logro, mas la clave "nunca".
+ *   - porRonda.fundaciones y porRonda.rechazosRegionOcupada: por ronda, una muestra por
+ *     partida (suma de los 4 imperios). Miden la carrera por la tierra.
+ *   - porPartida.almacenesFinal / mercadosFinal: por imperio al final.
+ *   - porPartida.territorioColonias (+ Histograma): regiones del territorio de cada colonia.
+ *     calidadIa.proporcionOciososEnColonias: que parte de los ociosos estaba en colonias.
+ *   - porPartida.brechaPrestigio (primero menos ultimo) y brechaMonedaGanadorSobreMediana
+ *     (moneda del ganador / mediana de los 4), una muestra por partida.
+ *   - Hambre pudiendo comprar: ronda-imperio con hambre en la que al empezar la ronda tenia
+ *     moneda >= precio de ejecucion de 1 grano (neto 1) y opero en el mercado menos unidades
+ *     que su cupo. calidadIa.rondasConHambre / rondasConHambrePudiendoComprar (total y por
+ *     tipo de IA) y porRonda.hambrePudiendoComprar.
+ *
  * Unidades: bienes en unidades del juego; moneda en la escala del nucleo (grano base = 30).
  * "precio" es el precio de CIERRE de la ronda (= apertura de la siguiente).
  */
-import { BIENES_BASICOS, validarOrden } from '../nucleo/index.ts';
+import { BIENES_BASICOS, cupoMercado, precioEjecucion, validarOrden } from '../nucleo/index.ts';
 import type { BienBasico, CodigoRechazo, Estado, ImperioId, Plan, Reglas, ResultadoRonda, Tarea } from '../nucleo/index.ts';
 
 // ---------------------------------------------------------------------------
@@ -81,6 +98,17 @@ export interface MetricasRonda {
   ordenesMercadoPorImperio: number[];
   ociososPorImperio: number[];
   poblacionPorImperio: number[];
+  /** Ociosos en colonias (ciudades fundadas, no capitales). */
+  ociososColonias: number;
+  /** Fundaciones que se concretaron en la ronda (todos los imperios). */
+  fundaciones: number;
+  /** 1 si el imperio tuvo hambre en la ronda (algun evento 'hambre'), si no 0. */
+  hambrePorImperio: number[];
+  /**
+   * 1 si el imperio tuvo hambre en la ronda Y podia comprar grano: al empezar la ronda tenia
+   * moneda >= precioEjecucion(grano, neto 1) y opero en el mercado menos unidades que su cupo.
+   */
+  hambrePudiendoComprarPorImperio: number[];
 }
 
 export type MotivoFin = 'meta' | 'ultima_ronda';
@@ -106,6 +134,10 @@ export interface MetricasPartida {
   territorioInicial: number[];
   /** Suma de la calidad de las regiones de grano del territorio inicial. */
   calidadGranoInicial: number[];
+  almacenesFinal: number[];
+  mercadosFinal: number[];
+  /** Regiones del territorio de cada colonia fundada en la partida (fijo desde la fundacion). */
+  territorioColonias: number[];
 }
 
 // ---------------------------------------------------------------------------
@@ -139,6 +171,7 @@ export function medirRonda(antes: Estado, planes: readonly Plan[], resultado: Re
   const conHambre = new Set<ImperioId>();
   const obraIniciadaEn = new Set<number>();
   let consumoGrano = 0;
+  let fundaciones = 0;
   let clima = '';
   const esBasico = (b: string): b is BienBasico => (BIENES_BASICOS as readonly string[]).includes(b);
 
@@ -172,6 +205,9 @@ export function medirRonda(antes: Estado, planes: readonly Plan[], resultado: Re
       case 'obraIniciada':
         obraIniciadaEn.add(e.ciudad);
         break;
+      case 'fundacion':
+        fundaciones++;
+        break;
       default:
         break;
     }
@@ -182,6 +218,7 @@ export function medirRonda(antes: Estado, planes: readonly Plan[], resultado: Re
   let ociosos = 0;
   let evitables = 0;
   let poblacion = 0;
+  let ociososColonias = 0;
   const ociososPorImperio = new Array<number>(nImp).fill(0);
   const poblacionPorImperio = new Array<number>(nImp).fill(0);
   for (const c of antes.ciudades) {
@@ -195,6 +232,7 @@ export function medirRonda(antes: Estado, planes: readonly Plan[], resultado: Re
     evitables += Math.min(o, libres);
     poblacion += c.poblacion;
     ociososPorImperio[c.imperio]! += o;
+    if (c.id >= nImp) ociososColonias += o;
     poblacionPorImperio[c.imperio]! += c.poblacion;
   }
 
@@ -218,6 +256,15 @@ export function medirRonda(antes: Estado, planes: readonly Plan[], resultado: Re
 
   const precio = porBienCero();
   for (const b of BIENES_BASICOS) precio[b] = despues.mercado.precio[b];
+
+  // Hambre pudiendo comprar grano.
+  const operado = new Array<number>(nImp).fill(0);
+  for (const e of resultado.eventos) if (e.tipo === 'mercado') operado[e.imperio]! += Math.abs(e.cantidad);
+  const precioGrano = precioEjecucion(antes, 'grano', 1);
+  const hambrePorImperio = antes.imperios.map((i) => (conHambre.has(i.id) ? 1 : 0));
+  const hambrePudiendoComprarPorImperio = antes.imperios.map((i) =>
+    conHambre.has(i.id) && i.moneda >= precioGrano && operado[i.id]! < cupoMercado(antes, i.id) ? 1 : 0,
+  );
 
   return {
     ronda: antes.ronda,
@@ -245,6 +292,10 @@ export function medirRonda(antes: Estado, planes: readonly Plan[], resultado: Re
     ordenesMercadoPorImperio,
     ociososPorImperio,
     poblacionPorImperio,
+    ociososColonias,
+    fundaciones,
+    hambrePorImperio,
+    hambrePudiendoComprarPorImperio,
   };
 }
 
@@ -330,6 +381,12 @@ export interface SeriesPorRonda {
   ociosos: Serie;
   ociososEvitables: Serie;
   proporcionOciosos: Serie;
+  /** Fundaciones concretadas en la ronda (suma de los 4 imperios; una muestra por partida). */
+  fundaciones: Serie;
+  /** Rechazos 'region_ocupada' en la ronda (suma de los 4 imperios; una muestra por partida). */
+  rechazosRegionOcupada: Serie;
+  /** Imperios con hambre pudiendo comprar grano en la ronda (una muestra por partida). */
+  hambrePudiendoComprar: Serie;
   /** Ordenes mandadas y rechazadas, SUMADAS sobre todas las partidas (no son resumenes). */
   ordenesTotal: number[];
   rechazosTotal: number[];
@@ -362,6 +419,8 @@ export interface Hito {
   ronda: Resumen;
   /** Proporcion de imperios (de todas las partidas) que nunca lo lograron. */
   proporcionNunca: number;
+  /** Imperios por ronda del logro (clave = ronda) y "nunca". */
+  histograma: Record<string, number>;
 }
 
 export interface ResumenPartidas {
@@ -380,8 +439,22 @@ export interface ResumenPartidas {
   victoriasPorAsiento: { victorias: number[]; tasa: number[] };
   /** Prestigio final medio segun las regiones del territorio inicial (clave = cantidad). */
   porTerritorioInicial: Record<string, GrupoInicio>;
-  /** Prestigio final medio segun la suma de calidad de grano del territorio inicial. */
+  /**
+   * LA METRICA PARA JUZGAR EL GRANO INICIAL: por cada valor de la suma de calidad de grano
+   * del territorio inicial (clave), cuantos imperios, su prestigio final medio y su tasa de
+   * victoria (con 4 imperios parejos, 0,25).
+   */
   porCalidadGranoInicial: Record<string, GrupoInicio>;
+  /** Almacenes y mercados por imperio al final. */
+  almacenesFinal: Resumen;
+  mercadosFinal: Resumen;
+  /** Regiones del territorio de las colonias fundadas: resumen e histograma (clave = regiones). */
+  territorioColonias: Resumen;
+  territorioColoniasHistograma: Record<string, number>;
+  /** Por partida: prestigio del primero menos el del ultimo. */
+  brechaPrestigio: Resumen;
+  /** Por partida: moneda del ganador / mediana de la moneda de los 4 (null si la mediana es 0, y se omite). */
+  brechaMonedaGanadorSobreMediana: Resumen;
   /** Por tipo de IA (nombre del decisor). */
   porTipoIa: Record<string, ResumenTipoIa>;
 }
@@ -396,7 +469,23 @@ export interface CalidadIa {
   tasaOciosos: number;
   /** Idem, solo los que tenian una region libre en su territorio. */
   tasaOciososEvitables: number;
-  porTipoIa: Record<string, { ordenes: number; rechazadas: number; tasaRechazo: number; ordenesMercado: number; tasaOciosos: number }>;
+  /** Proporcion de los ociosos que estaban en colonias (no capitales). */
+  proporcionOciososEnColonias: number;
+  /** Rondas-imperio con hambre, y cuantas de esas podia comprar grano (ver MetricasRonda). */
+  rondasConHambre: number;
+  rondasConHambrePudiendoComprar: number;
+  porTipoIa: Record<
+    string,
+    {
+      ordenes: number;
+      rechazadas: number;
+      tasaRechazo: number;
+      ordenesMercado: number;
+      tasaOciosos: number;
+      rondasConHambre: number;
+      rondasConHambrePudiendoComprar: number;
+    }
+  >;
 }
 
 export interface ErrorPartida {
@@ -414,6 +503,8 @@ export interface ResultadoVariante {
   /** Como se reparten los decisores por asiento. */
   asientos: string;
   reglas: Reglas;
+  /** Opciones del generador de mapas con que se jugo ({} = las por defecto del generador). */
+  opcionesMapa: { regiones?: number; granoInicial?: { min: number; max: number } };
   porRonda: SeriesPorRonda;
   porPartida: ResumenPartidas;
   calidadIa: CalidadIa;
@@ -486,6 +577,9 @@ function agregarRondas(datos: readonly DatosPartida[], rondasMax: number): Serie
     ociosos: serie((m) => m.ociosos),
     ociososEvitables: serie((m) => m.ociososEvitables),
     proporcionOciosos: serie((m) => (m.poblacion === 0 ? 0 : m.ociosos / m.poblacion)),
+    fundaciones: serie((m) => m.fundaciones),
+    rechazosRegionOcupada: serie((m) => m.rechazos.region_ocupada ?? 0),
+    hambrePudiendoComprar: serie((m) => m.hambrePudiendoComprarPorImperio.reduce((s, x) => s + x, 0)),
     ordenesTotal: muestras.map((ms) => ms.reduce((s, m) => s + m.ordenes, 0)),
     rechazosTotal: muestras.map((ms) => ms.reduce((s, m) => s + Object.values(m.rechazos).reduce((a, b) => a + (b ?? 0), 0), 0)),
     rechazosPorCodigo,
@@ -526,7 +620,9 @@ function hito(datos: readonly DatosPartida[], f: (p: MetricasPartida) => (number
       else logrados.push(r);
     }
   }
-  return { ronda: resumir(logrados), proporcionNunca: total === 0 ? 0 : r4(nunca / total) };
+  const h = histograma(logrados);
+  h['nunca'] = nunca;
+  return { ronda: resumir(logrados), proporcionNunca: total === 0 ? 0 : r4(nunca / total), histograma: h };
 }
 
 function agregarPartidas(datos: readonly DatosPartida[]): ResumenPartidas {
@@ -575,6 +671,19 @@ function agregarPartidas(datos: readonly DatosPartida[]): ResumenPartidas {
     victoriasPorAsiento: { victorias, tasa: victorias.map((v) => (ps.length === 0 ? 0 : r4(v / ps.length))) },
     porTerritorioInicial: agruparPorInicio(datos, (p, i) => p.territorioInicial[i]!),
     porCalidadGranoInicial: agruparPorInicio(datos, (p, i) => p.calidadGranoInicial[i]!),
+    almacenesFinal: resumir(todos((p) => p.almacenesFinal)),
+    mercadosFinal: resumir(todos((p) => p.mercadosFinal)),
+    territorioColonias: resumir(todos((p) => p.territorioColonias)),
+    territorioColoniasHistograma: histograma(todos((p) => p.territorioColonias)),
+    brechaPrestigio: resumir(ps.map((p) => Math.max(...p.prestigioFinal) - Math.min(...p.prestigioFinal))),
+    brechaMonedaGanadorSobreMediana: resumir(
+      ps.flatMap((p) => {
+        const o = p.monedaFinal.slice().sort((a, b) => a - b);
+        const k = Math.floor(o.length / 2);
+        const mediana = o.length % 2 === 0 ? (o[k - 1]! + o[k]!) / 2 : o[k]!;
+        return mediana > 0 ? [r4(p.monedaFinal[p.ganador]! / mediana)] : [];
+      }),
+    ),
     porTipoIa,
   };
 }
@@ -585,20 +694,31 @@ function agregarCalidad(datos: readonly DatosPartida[]): CalidadIa {
   let ociosos = 0;
   let evitables = 0;
   let poblacion = 0;
+  let ociososColonias = 0;
+  let hambre = 0;
+  let hambreComprable = 0;
   const porCodigo: Partial<Record<CodigoRechazo, number>> = {};
-  const porTipo = new Map<string, { ordenes: number; rechazadas: number; ordenesMercado: number; ociosos: number; poblacion: number }>();
+  const porTipo = new Map<
+    string,
+    { ordenes: number; rechazadas: number; ordenesMercado: number; ociosos: number; poblacion: number; hambre: number; comprable: number }
+  >();
   for (const { rondas, partida } of datos) {
     for (const m of rondas) {
       ordenes += m.ordenes;
       ociosos += m.ociosos;
       evitables += m.ociososEvitables;
       poblacion += m.poblacion;
+      ociososColonias += m.ociososColonias;
       for (const [c, n] of Object.entries(m.rechazos)) {
         porCodigo[c as CodigoRechazo] = (porCodigo[c as CodigoRechazo] ?? 0) + (n ?? 0);
         rechazadas += n ?? 0;
       }
       partida.decisores.forEach((t, i) => {
-        const g = porTipo.get(t) ?? { ordenes: 0, rechazadas: 0, ordenesMercado: 0, ociosos: 0, poblacion: 0 };
+        const g = porTipo.get(t) ?? { ordenes: 0, rechazadas: 0, ordenesMercado: 0, ociosos: 0, poblacion: 0, hambre: 0, comprable: 0 };
+        g.hambre += m.hambrePorImperio[i] ?? 0;
+        g.comprable += m.hambrePudiendoComprarPorImperio[i] ?? 0;
+        hambre += m.hambrePorImperio[i] ?? 0;
+        hambreComprable += m.hambrePudiendoComprarPorImperio[i] ?? 0;
         g.ordenes += m.ordenesPorImperio[i] ?? 0;
         g.rechazadas += m.rechazosPorImperio[i] ?? 0;
         g.ordenesMercado += m.ordenesMercadoPorImperio[i] ?? 0;
@@ -617,6 +737,8 @@ function agregarCalidad(datos: readonly DatosPartida[]): CalidadIa {
       tasaRechazo: g.ordenes === 0 ? 0 : r4(g.rechazadas / g.ordenes),
       ordenesMercado: g.ordenesMercado,
       tasaOciosos: g.poblacion === 0 ? 0 : r4(g.ociosos / g.poblacion),
+      rondasConHambre: g.hambre,
+      rondasConHambrePudiendoComprar: g.comprable,
     };
   }
   const codigosOrdenados: Partial<Record<CodigoRechazo, number>> = {};
@@ -628,6 +750,9 @@ function agregarCalidad(datos: readonly DatosPartida[]): CalidadIa {
     rechazosPorCodigo: codigosOrdenados,
     tasaOciosos: poblacion === 0 ? 0 : r4(ociosos / poblacion),
     tasaOciososEvitables: poblacion === 0 ? 0 : r4(evitables / poblacion),
+    proporcionOciososEnColonias: ociosos === 0 ? 0 : r4(ociososColonias / ociosos),
+    rondasConHambre: hambre,
+    rondasConHambrePudiendoComprar: hambreComprable,
     porTipoIa,
   };
 }
@@ -680,6 +805,10 @@ export const COMO_LEER: Record<string, string> = {
     'victoriasPorAsiento.tasa = partidas ganadas por ese asiento / partidas. Con 4 asientos iguales, el azar puro da 0,25.',
   tiposIa:
     'porTipoIa separa por decisor ("basica", "autarquica"). tasaVictoriaPorAsiento = victorias / asientos ocupados por ese tipo.',
+  granoInicial:
+    'porPartida.porCalidadGranoInicial: una fila por suma de calidad de grano del territorio inicial, con imperios, prestigioMedio y tasaVictoria. Mapa por defecto: suma 2 a 4; grano_desparejo y anterior: sin acotar.',
+  hambrePudiendoComprar:
+    'Ronda-imperio con hambre en la que, al empezar la ronda, tenia moneda para 1 grano al precio de ejecucion (neto 1) y opero menos unidades que su cupo.',
   azar:
     'Azar de cada decisor: new Azar(semillaDecisor(semilla, imperio, ronda)), ver src/sim/partida.ts. Asientos de con_autarquicos: ver el campo asientos de la variante.',
 };

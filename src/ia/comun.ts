@@ -157,48 +157,89 @@ function capacidadGrano(ctx: Contexto, clima: Clima | undefined, extra: Map<numb
 // Proyectos
 // ---------------------------------------------------------------------------
 
-/** Distancia en saltos por tierra desde las regiones de mis ciudades (hasta `maximo`). */
-function distanciasTierra(ctx: Contexto, maximo: number): Map<RegionId, number> {
-  const dist = new Map<RegionId, number>();
-  let frente: RegionId[] = [];
-  for (const c of ctx.ciudades) {
-    if (!dist.has(c.region)) {
-      dist.set(c.region, 0);
-      frente.push(c.region);
-    }
-  }
+/** Regiones a `maximo` saltos o menos por tierra desde una region. */
+function alcanceTierra(ctx: Contexto, desde: RegionId, maximo: number): Set<RegionId> {
+  const vistas = new Set<RegionId>([desde]);
+  let frente: RegionId[] = [desde];
   for (let d = 1; d <= maximo; d++) {
     const sig: RegionId[] = [];
     for (const r of frente) {
       for (const n of region(ctx, r).vecinos) {
-        if (!dist.has(n)) {
-          dist.set(n, d);
+        if (!vistas.has(n)) {
+          vistas.add(n);
           sig.push(n);
         }
       }
     }
     frente = sig;
   }
-  return dist;
+  return vistas;
 }
 
-function alcanzaPorMar(ctx: Contexto, destino: Region): boolean {
-  if (!destino.costera) return false;
+function alcanzaPorMarDesde(ctx: Contexto, origen: Region, destino: Region): boolean {
+  if (!destino.costera || !origen.costera) return false;
   const max = ctx.R.fundar.distanciaMar;
-  for (const c of ctx.ciudades) {
-    const o = region(ctx, c.region);
-    if (!o.costera) continue;
-    const dx = o.centro.x - destino.centro.x;
-    const dy = o.centro.y - destino.centro.y;
-    if (dx * dx + dy * dy <= max * max) return true;
+  const dx = origen.centro.x - destino.centro.x;
+  const dy = origen.centro.y - destino.centro.y;
+  return dx * dx + dy * dy <= max * max;
+}
+
+/** Cuanto cambia la poblacion total al fundar: nace la colonia, se van los colonos. */
+function netoFundar(R: Reglas): number {
+  return R.fundar.poblacionInicial - R.fundar.colonos;
+}
+
+/** Poblacion que necesita una ciudad para mandar colonos (regla del nucleo). */
+function minimaOrigen(R: Reglas): number {
+  return Math.max(R.fundar.poblacionMinima, R.fundar.colonos + 1);
+}
+
+/** ¿La ciudad todavia tiene que empezar su mejora? (Entonces no conviene sacarle colonos.) */
+function debeMejorar(R: Reglas, c: Ciudad): boolean {
+  return R.mejora[(c.nivel + 1) as 1 | 2 | 3] !== undefined && !(c.obra !== null && c.obra.tipo === 'mejora');
+}
+
+/** ¿El imperio puede llegar a pagar la mejora de esa ciudad? (Sin mercado, solo con lo que produce.) */
+function mejoraPosible(ctx: Contexto, c: Ciudad): boolean {
+  const m = ctx.R.mejora[(c.nivel + 1) as 1 | 2 | 3];
+  if (m === undefined) return false;
+  if (ctx.usarMercado) return true;
+  for (const b of BIENES) {
+    const n = m.costo[b] ?? 0;
+    if (n <= ctx.v.imperio.deposito[b]) continue;
+    if (!((BIENES_BASICOS as readonly Bien[]).includes(b) && ctx.tengo.has(b as BienBasico))) return false;
   }
-  return false;
+  return true;
+}
+
+/**
+ * Ciudad de origen que elegiria el nucleo para fundar en `destino` (entre las que lo
+ * alcanzan y tienen poblacion: primero por tierra, despues la mas poblada, despues menor id),
+ * o null si ninguna puede.
+ */
+function origenFundacion(
+  ctx: Contexto,
+  destino: Region,
+  alcances: Map<number, Set<RegionId>>,
+): { ciudad: Ciudad; porMar: boolean } | null {
+  const minima = minimaOrigen(ctx.R);
+  const candidatos: { ciudad: Ciudad; porMar: boolean }[] = [];
+  for (const c of ctx.ciudades) {
+    if (c.poblacion < minima) continue;
+    if (alcances.get(c.id)!.has(destino.id)) candidatos.push({ ciudad: c, porMar: false });
+    else if (alcanzaPorMarDesde(ctx, region(ctx, c.region), destino)) candidatos.push({ ciudad: c, porMar: true });
+  }
+  candidatos.sort(
+    (x, y) => Number(x.porMar) - Number(y.porMar) || y.ciudad.poblacion - x.ciudad.poblacion || x.ciudad.id - y.ciudad.id,
+  );
+  return candidatos[0] ?? null;
 }
 
 /** Mejor region libre para fundar, o null. */
 function destinoFundacion(ctx: Contexto, azar: Azar): Proyecto | null {
   const R = ctx.R;
-  const dist = distanciasTierra(ctx, R.fundar.distanciaTierra);
+  const alcances = new Map<number, Set<RegionId>>();
+  for (const c of ctx.ciudades) alcances.set(c.id, alcanceTierra(ctx, c.region, R.fundar.distanciaTierra));
   // Poblacion planeada: cada ciudad que todavia puede mejorar, llevada a la poblacion minima
   // de su mejora. La colonia nueva tambien se cuenta con esa poblacion.
   const minima = R.mejora[2]?.poblacionMinima ?? R.fundar.poblacionInicial;
@@ -233,10 +274,14 @@ function destinoFundacion(ctx: Contexto, azar: Azar): Proyecto | null {
   let mejorPuntaje = -Infinity;
   for (const r of ctx.v.mapa.regiones) {
     if (ctx.ocupadas.has(r.id)) continue;
-    const porTierra = dist.has(r.id);
-    if (!porTierra && !alcanzaPorMar(ctx, r)) continue;
+    // Solo destinos que alguna ciudad con colonos alcanza (asi nunca da 'sin_colonos'), y
+    // sin sacarle colonos a una ciudad que todavia tiene que empezar su mejora: primero
+    // Ciudad, despues colonias.
+    const origen = origenFundacion(ctx, r, alcances);
+    if (origen === null) continue;
+    if (R.fundar.colonos > 0 && debeMejorar(R, origen.ciudad) && mejoraPosible(ctx, origen.ciudad)) continue;
     if (faltaGrano - granoColonia(r) > tolerable) continue;
-    const moneda = R.fundar.moneda + (porTierra ? 0 : R.fundar.recargoPorMar);
+    const moneda = R.fundar.moneda + (origen.porMar ? R.fundar.recargoPorMar : 0);
     let puntaje = valor(r);
     for (const n of r.vecinos) {
       if (!ctx.ocupadas.has(n)) puntaje += 0.5 * valor(region(ctx, n));
@@ -343,7 +388,7 @@ function seleccionar(ctx: Contexto, deseados: Proyecto[], prod: Cuenta): Selecci
   const emitidos: Proyecto[] = [];
   const pendientes: Proyecto[] = [];
   for (const p of deseados) {
-    const extraGrano = p.orden.tipo === 'fundar' ? ctx.R.fundar.poblacionInicial * ctx.R.granoPorPoblador : 0;
+    const extraGrano = p.orden.tipo === 'fundar' ? Math.max(0, netoFundar(ctx.R)) * ctx.R.granoPorPoblador : 0;
     const costo: Canasta = { ...p.costo, grano: (p.costo.grano ?? 0) + extraGrano };
     if (cubre(disp, costo) && moneda >= p.moneda) {
       emitidos.push(p);
@@ -463,7 +508,9 @@ function poblacionCrecible(ctx: Contexto, c: Ciudad): number {
   const tope = R.topePoblacion[c.nivel];
   const m = R.mejora[(c.nivel + 1) as 1 | 2 | 3];
   if (m !== undefined) return Math.min(tope, Math.max(m.poblacionMinima, c.territorio.length + 1));
-  return Math.min(tope, c.territorio.length + 1);
+  // Ya mejorada: hasta trabajar su territorio, y al menos lo que pide mandar colonos.
+  const colonos = R.fundar.colonos > 0 ? minimaOrigen(R) : 0;
+  return Math.min(tope, Math.max(c.territorio.length + 1, colonos));
 }
 
 /** Bienes que conviene guardar aunque no haya proyecto pendiente (para mejoras futuras). */
@@ -498,7 +545,7 @@ export function decidir(v: Vista, azar: Azar, opciones: OpcionesIa): Plan {
   // Necesidad de grano para comer esta ronda, con colchon segun el pronostico.
   const granoBase = (seleccion: Seleccion): { objetivo: number; consumo: number; usoFundar: number } => {
     const funda = seleccion.emitidos.some((p) => p.orden.tipo === 'fundar');
-    const consumo = (ctx.poblacionTotal + (funda ? R.fundar.poblacionInicial : 0)) * R.granoPorPoblador;
+    const consumo = (ctx.poblacionTotal + (funda ? netoFundar(R) : 0)) * R.granoPorPoblador;
     const usoFundar = funda ? (R.fundar.costo.grano ?? 0) : 0;
     // Colchon: media ronda de consumo, y mas si se anuncia mal clima para el grano.
     const castigo = Math.max(0, -(ctx.climaProx?.efecto.grano ?? 0));
@@ -588,7 +635,7 @@ export function decidir(v: Vista, azar: Azar, opciones: OpcionesIa): Plan {
   let granoLibre = p.grano - usoInmediato.grano;
   const funda = seleccion.emitidos.some((x) => x.orden.tipo === 'fundar');
   const crecidos = new Map<number, number>();
-  let poblacionProx = ctx.poblacionTotal + (funda ? R.fundar.poblacionInicial : 0);
+  let poblacionProx = ctx.poblacionTotal + (funda ? netoFundar(R) : 0);
   let granoParaCrecer = 0;
   // Primero las que estan por llegar a la poblacion minima de su mejora (la mas cercana
   // primero); despues el resto, de la mas chica a la mas grande.
