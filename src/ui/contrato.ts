@@ -46,27 +46,41 @@
  * calcula:
  *   sesion    : Sesion | null          la partida (null = pantalla de inicio)
  *   borrador  : Borrador               lo que el jugador cargó en esta ronda
- *   seleccion : Seleccion              qué está tocado en el mapa
- *   panel     : Panel                  qué muestra el panel inferior
+ *   panel     : Panel                  qué muestra el panel inferior (MANDA sobre la selección)
+ *   mostrarFundar : boolean            resaltar en el mapa dónde se puede fundar
  *   fase      : Fase                   planificando / resolviendo / resumen / final
  * Calculado (computed):
  *   vista     = vistaDeSesion(sesion)
  *   plan      = planDeBorrador(vista, borrador)
  *   prevision = prever(vista, plan)    lo que pasaría al cierre; alimenta TODA la pantalla
+ *   seleccion = seleccionDePanel(panel)   lo resaltado en el mapa sale SIEMPRE del panel
  *   avisos    = avisosDelPlan(vista, prevision)
  * Regla: los componentes leen la previsión para mostrar consecuencias ("grano 6 → 8",
  * "van a pasar hambre 2") y nunca hacen esa cuenta por su lado.
  *
- * El borrador se guarda junto con la sesión cada vez que cambia: si el celular se bloquea
- * o la pestaña se recarga, el jugador vuelve exactamente a donde estaba.
+ * QUÉ SE PUEDE Y QUÉ NO: la disponibilidad de una acción NUNCA sale de validarOrden(vista),
+ * que mira el arranque de la ronda. El núcleo paga obras y fundaciones DESPUÉS de producir y
+ * de operar en el mercado, así que lo correcto es probarla contra el plan entero:
+ *   se puede cargar X  ⇔  prever(vista, plan + X).rechazos[último] === null
+ *   lo ya cargado      →  prevision.rechazos[i] (si no es null, se muestra el motivo)
+ * (borrador.ts expone una función para eso: probarAccion(vista, borrador, accion).)
+ *
+ * GUARDADO: sesión y borrador van en UNA sola clave y se escriben juntos cada vez que algo
+ * cambia. Al terminar la ronda, terminarRonda() y la escritura de la sesión nueva (con el
+ * borrador ya vacío) son el mismo paso, ANTES de mostrar la animación o el resumen: así no
+ * se puede ver el resultado, recargar y jugar la ronda de nuevo. La fase no se guarda: al
+ * cargar, si hay sesion.ultimaRonda sin ver, se abre el resumen. Un borrador cargado pasa
+ * por limpiarBorrador(vista, borrador), que descarta lo que ya no valga (otra ronda, ciudad
+ * que no existe, región fuera del territorio, más tareas que pobladores).
  *
  * =====================================================================
  * 4. LA PANTALLA DE JUEGO (celular en vertical, 360 a 430 px de ancho)
  * =====================================================================
  * De arriba hacia abajo (GDD §16):
- *   1. Barra de tiempo: año y estación, ronda N de M, clima de esta ronda con su efecto en
- *      palabras, y el pronóstico de las dos siguientes con su certeza ("7 de cada 10",
- *      "5 de cada 10").
+ *   1. Barra de tiempo, en UNA línea: estación y ronda ("Verano · 6 de 12"), el clima de
+ *      esta ronda (ícono y nombre) y dos íconos chicos con el pronóstico. Tocarla abre el
+ *      detalle en el panel: el efecto de cada clima en palabras y la certeza del pronóstico
+ *      ("se cumple 7 de cada 10 veces", "5 de cada 10").
  *   2. Carrera de prestigio: los cuatro imperios (emblema + puntos) y la meta.
  *   3. Mapa: todo el espacio que sobre.
  *   4. Depósito: los cinco básicos y la moneda en una línea. Cada uno muestra lo que hay
@@ -78,24 +92,37 @@
  * Panel inferior (uno solo, sube desde abajo, deja ver una franja de mapa):
  *   - Tocar una región o una ciudad abre su ficha ahí. "Mercado" e "Imperio" abren los suyos.
  *     "Mapa" cierra el panel.
- *   - Se cierra arrastrándolo hacia abajo, tocando el mapa libre o con su botón de cerrar.
+ *   - Se cierra con su botón, tocando el mar o arrastrando hacia abajo SU ENCABEZADO (la
+ *     manija). El contenido del panel solo se desplaza; nunca arrastra el panel.
  *   - Cuando el panel está abierto, el mapa corre lo seleccionado a la franja visible.
  *   - Un panel muestra UNA cosa. Si no entra, se divide en pasos; no se achica la letra ni
  *     se llena de pestañas.
  *
  * Qué tiene que poder hacer el jugador, y dónde:
- *   - Poner o sacar un poblador de una región de su territorio: tocando la región en el
- *     mapa (camino rápido) o desde la ficha de la ciudad.
- *   - Mandar pobladores a la obra, empezar un edificio, mejorar la ciudad, pedir crecer:
- *     en la ficha de la ciudad. Cada acción muestra su costo y, si hoy no se puede, por qué
- *     (el motivo que da el núcleo).
- *   - Fundar: tocando una región libre. Las regiones donde se puede fundar se distinguen en
- *     el mapa cuando el jugador lo pide desde la ficha de su ciudad o desde "Imperio". La
- *     ficha de la región muestra el costo, de qué ciudad sale el colono, el recargo si es
- *     por mar y, resaltado en el mapa, el territorio que tendría la colonia.
+ *   - Poner o sacar un poblador de una región: en la ficha de la ciudad, paso 'pobladores'.
+ *     Mientras ese paso está abierto, tocar en el mapa una región del territorio de ESA
+ *     ciudad pone o saca un poblador al instante, y cada región muestra su rinde de esta
+ *     ronda (con el clima). En cualquier otro momento, tocar una región abre su ficha.
+ *     Poner: usa un poblador sin tarea; si no hay, mueve al último de la lista de prioridad
+ *     (primero uno de obra, después el de la región de menor rinde) y la ficha lo dice.
+ *     Sacar: el poblador queda sin tarea.
+ *   - Empezar un edificio, mejorar la ciudad, pedir crecer: en la ficha de la ciudad. Cada
+ *     acción muestra su costo y, si no se puede, por qué (el motivo de prever).
+ *     Al cargar un edificio o una mejora, AHÍ MISMO se elige cuántos pobladores trabajan en
+ *     la obra (menos y más) y se lee en cuántas rondas termina. Una obra sin nadie no avanza.
+ *     Crecer dice cuánto grano cuesta y cuánto va a sobrar al cierre.
+ *     Si la ciudad tiene pobladores que no comieron, la ficha lo dice: "1 no trabaja esta ronda".
+ *   - Fundar: siempre con un botón en la ficha de una región libre, nunca con el toque
+ *     directo. Las regiones donde se puede fundar se resaltan en el mapa cuando el jugador
+ *     lo pide (desde la ficha de su ciudad o desde "Imperio"). La ficha de la región muestra
+ *     el costo, el recargo si es por mar, el territorio que tendría la colonia (resaltado en
+ *     el mapa) y de dónde sale el colono, con su consecuencia en una línea: "El colono sale
+ *     de <ciudad> (3 → 2 pobladores); deja de trabajar: Madera". El colono trabaja esta
+ *     ronda en su ciudad y se va al cierre.
  *   - Comprar y vender: en "Mercado". Por bien: precio, tendencia contra la ronda anterior,
  *     cuánto tengo, y un control de menos y más (menos vende, más compra). Debajo, en
  *     palabras: "Vendés 3 de madera: cobrás unos 81". Arriba, el cupo ("usaste 3 de 4").
+ *     Si una compra pasa el tope del depósito, lo dice: "se pierden 2 por el tope".
  *     Los montos son estimados y se dice ("unos", "aprox."), porque el precio final depende
  *     de lo que hagan los demás (GDD D29).
  *   - Ver su imperio y a los rivales: en "Imperio" (sus ciudades, su prestigio, las órdenes
@@ -104,9 +131,11 @@
  *   - Deshacer: cada orden cargada se puede quitar hasta tocar "Terminar ronda".
  *
  * Terminar ronda:
- *   - Si la previsión muestra algo evidente (pobladores sin tarea, hambre, bienes que se
- *     pierden por el tope, una orden que no se va a cumplir), el botón lo avisa ANTES y pide
- *     confirmar. Si no hay avisos, cierra de un toque.
+ *   - Si la previsión muestra algo evidente (pobladores sin tarea, una obra sin nadie
+ *     trabajando, hambre y en qué ciudades cae, bienes que se pierden por el tope, una orden
+ *     que no se va a cumplir), el botón lo avisa ANTES y pide confirmar. Si no hay avisos,
+ *     cierra de un toque. Un poblador puesto en 'obra' en una ciudad sin obra cuenta como
+ *     sin tarea (así lo trata el núcleo).
  *   - Después: una animación breve sobre el mapa (se saltea con un toque) y la tarjeta de
  *     resumen: qué produjiste y comiste, qué compraste y vendiste y a qué precio real, obras
  *     y fundaciones (tuyas y de los rivales), cambios de prestigio, lo que salió mal (hambre,
@@ -141,9 +170,22 @@
  *   el dedo se mueve.
  * - El SVG del mapa se arma una vez por partida; por ronda solo cambian atributos de las
  *   capas que cambian (dueños, pobladores, selección).
- * - Gestos con Pointer Events: un dedo mueve, dos dedos hacen zoom sobre el punto medio,
- *   doble toque acerca. Con límites para no perder el mapa de vista.
- * - Un toque corto sin arrastre es una selección; un arrastre nunca selecciona.
+ * - Gestos con Pointer Events y setPointerCapture: un dedo mueve, dos dedos hacen zoom sobre
+ *   el punto medio. NO hay doble toque (obligaría a demorar cada selección). Con límites
+ *   para no perder el mapa de vista. pointercancel se trata igual que soltar.
+ * - Un toque es: menos de 10 px de movimiento y menos de 300 ms. Un arrastre nunca selecciona.
+ * - Nitidez: will-change: transform SOLO mientras dura el gesto. Al soltar, el zoom pasa al
+ *   transform del grupo raíz del SVG y se quita will-change, para que se vuelva a dibujar
+ *   nítido. En ese mismo momento los marcadores (íconos, ciudades, números) reciben la
+ *   escala inversa, acotada, para conservar su tamaño en pantalla. Todo vive en el mismo
+ *   SVG: no hay una capa HTML que sincronizar.
+ * - Prohibido en este hito: filtros SVG (sombras, desenfoques), máscaras animadas y
+ *   vector-effect en trazos masivos.
+ * - Página fija: html y body con overscroll-behavior: none y alto 100dvh; el mapa con
+ *   touch-action: none; el contenido del panel con touch-action: pan-y; se cancela el
+ *   pellizco de página en iOS (gesturestart, gesturechange).
+ * - Toque en regiones chicas: si el toque cae en el mar o a menos de unos píxeles de una
+ *   frontera, gana la región cuya ancla esté más cerca (dentro de 22 px).
  * - Medidor de fluidez incorporado (se abre con ?fps=1 o desde la pantalla de inicio,
  *   "Pruebas"): mide el tiempo entre cuadros durante los gestos y además tiene una prueba
  *   automática de 5 segundos que mueve y acerca el mapa sola y muestra el promedio y el
@@ -179,14 +221,17 @@ export interface Borrador {
 /**
  * Prioridad de las tareas dentro de una ciudad. El jugador no la maneja en este hito:
  * se ordena sola, así el hambre deja caer primero lo menos importante.
- *   1. regiones de grano (de mayor a menor rinde)
- *   2. las demás regiones (de mayor a menor rinde; a igual rinde, menor id)
+ *   1. regiones de grano
+ *   2. las demás regiones
  *   3. obra
+ * Dentro de 1 y de 2: de mayor a menor rinde BASE (calidad × rindeFactor, SIN clima, para
+ * que el orden no cambie de una ronda a otra); a igual rinde, menor id de región.
  */
 export type CriterioPrioridad = 'grano_primero';
 
 // ---------- Selección y paneles ----------
 
+/** Lo resaltado en el mapa. NO es una señal propia: se calcula a partir del Panel. */
 export type Seleccion =
   | { tipo: 'nada' }
   | { tipo: 'region'; region: RegionId }
@@ -197,6 +242,7 @@ export type Panel =
   | { tipo: 'region'; region: RegionId }
   | { tipo: 'ciudad'; ciudad: CiudadId; paso: 'resumen' | 'pobladores' | 'construir' }
   | { tipo: 'mercado' }
+  | { tipo: 'clima' }
   | { tipo: 'imperio' }
   | { tipo: 'rival'; imperio: ImperioId };
 
@@ -204,7 +250,7 @@ export type Fase = 'planificando' | 'resolviendo' | 'resumen' | 'final';
 
 /** Algo evidente que conviene revisar antes de cerrar la ronda. */
 export interface Aviso {
-  tipo: 'ociosos' | 'hambre' | 'desperdicio' | 'orden_rechazada';
+  tipo: 'ociosos' | 'obra_sin_gente' | 'hambre' | 'desperdicio' | 'orden_rechazada';
   /** Frase corta lista para mostrar: "2 pobladores sin tarea en Capital". */
   texto: string;
   /** A dónde lleva tocar el aviso. */
@@ -232,7 +278,7 @@ export interface IdentidadImperio {
 export const IDENTIDADES: readonly IdentidadImperio[] = [
   { nombre: 'Casa del Sol', emblema: 'sol', color: '#6B2D7B', tinta: '#F2E3BE' },
   { nombre: 'Casa del Ancla', emblema: 'ancla', color: '#1B4F8C', tinta: '#F2E3BE' },
-  { nombre: 'Casa del Olivo', emblema: 'olivo', color: '#17110C', tinta: '#F2E3BE' },
+  { nombre: 'Casa del Olivo', emblema: 'olivo', color: '#FBF7EC', tinta: '#17110C' },
   { nombre: 'Casa de la Lira', emblema: 'lira', color: '#A61E36', tinta: '#F2E3BE' },
 ];
 
