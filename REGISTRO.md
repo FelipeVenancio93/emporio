@@ -50,6 +50,11 @@ Todos en `src/datos/reglas.ts`. Son valores de diseño, a reemplazar por medidos
 - Reporte de cierre del Hito 1: HTML propio, generado por el simulador en `salida\` (Felipe delegó el formato el 2026-12-16).
 - El prestigio del Hito 1 solo cuenta Ciudades: las partidas simuladas van a terminar por ronda 24, no por meta. El ritmo real se mide desde el Hito 4.
 
+- Tamaño del mapa (Hito 2): con menos de 38 regiones no se pueden garantizar territorios iniciales de 5 o 6 regiones para los cuatro imperios; el generador baja a 4 o 5. Tenerlo en cuenta en la prueba de legibilidad.
+- Hito 2: `Mapa` no trae el contorno de la costa; para dibujar costas suavizadas habrá que agregarlo (cambio de contrato).
+- El generador es determinista dentro de un mismo motor de JavaScript; entre motores distintos (Chrome y Safari) los últimos decimales de las funciones trigonométricas podrían diferir. Verificar en el Hito 2 si una misma semilla da el mismo mapa en el celular.
+
 ## Aprendizajes
 
-(vacío)
+- La crítica cruzada antes de implementar encontró dos bloqueantes (hambre en el arranque y plata sin riesgo en el mercado) que las pruebas unitarias no hubieran detectado: se ven haciendo cuentas sobre las reglas, no sobre el código.
+- Las pruebas del generador de mapas pasaban y aun así los territorios iniciales eran desparejos (4 a 7 regiones). Mirar el resultado dibujado encontró lo que los invariantes no pedían.

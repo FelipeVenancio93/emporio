@@ -156,6 +156,7 @@
  *     'hambre', 'desperdicio'.
  */
 import type {
+  Bien,
   DesglosePrestigio,
   Estado,
   Evento,
@@ -168,56 +169,67 @@ import type {
   ResultadoRonda,
   Vista,
 } from './tipos.ts';
+import { crearPartida as crearPartidaImpl } from './crear.ts';
+import { validarOrden as validarOrdenImpl } from './validar.ts';
+import { resolverRonda as resolverRondaImpl } from './ronda.ts';
+import {
+  cupoMercado as cupoMercadoImpl,
+  monedaNeta as monedaNetaImpl,
+  precioEjecucion as precioEjecucionImpl,
+  prestigio as prestigioImpl,
+  topeDeposito as topeDepositoImpl,
+} from './consultas.ts';
+import { eventosPara as eventosParaImpl, vista as vistaImpl } from './vista.ts';
 
 export type * from './tipos.ts';
 export { BIENES, BIENES_BASICOS, BIENES_ELABORADOS } from './tipos.ts';
 export { Azar } from './azar.ts';
 
-export function crearPartida(_opciones: { semilla: number; mapa: Mapa; reglas: Reglas }): Estado {
-  throw new Error('no implementado');
+export function crearPartida(opciones: { semilla: number; mapa: Mapa; reglas: Reglas }): Estado {
+  return crearPartidaImpl(opciones);
 }
 
-export function validarOrden(_estado: Estado | Vista, _imperio: ImperioId, _orden: Orden): Rechazo | null {
-  throw new Error('no implementado');
+export function validarOrden(estado: Estado | Vista, imperio: ImperioId, orden: Orden): Rechazo | null {
+  return validarOrdenImpl(estado, imperio, orden);
 }
 
-export function resolverRonda(_estado: Estado, _planes: readonly Plan[]): ResultadoRonda {
-  throw new Error('no implementado');
+export function resolverRonda(estado: Estado, planes: readonly Plan[]): ResultadoRonda {
+  return resolverRondaImpl(estado, planes);
 }
 
-export function prestigio(_estado: Estado, _imperio: ImperioId): DesglosePrestigio {
-  throw new Error('no implementado');
+export function prestigio(estado: Estado, imperio: ImperioId): DesglosePrestigio {
+  return prestigioImpl(estado, imperio);
 }
 
 /** Moneda menos deuda. En el Hito 1 no hay deuda: devuelve la moneda. */
-export function monedaNeta(_estado: Estado, _imperio: ImperioId): number {
-  throw new Error('no implementado');
+export function monedaNeta(estado: Estado, imperio: ImperioId): number {
+  return monedaNetaImpl(estado, imperio);
 }
 
 /** Lo que el imperio puede ver. Es lo único que reciben la IA y la interfaz. */
-export function vista(_estado: Estado, _imperio: ImperioId): Vista {
-  throw new Error('no implementado');
+export function vista(estado: Estado, imperio: ImperioId): Vista {
+  return vistaImpl(estado, imperio);
 }
 
 /** Los eventos de la ronda que ese imperio tiene derecho a ver. */
-export function eventosPara(_eventos: readonly Evento[], _imperio: ImperioId): Evento[] {
-  throw new Error('no implementado');
+export function eventosPara(eventos: readonly Evento[], imperio: ImperioId): Evento[] {
+  return eventosParaImpl(eventos, imperio);
 }
 
 /** Tope de depósito por bien del imperio (base + almacenes de todas sus ciudades). Con una Vista, solo para vista.yo. */
-export function topeDeposito(_estado: Estado | Vista, _imperio: ImperioId): number {
-  throw new Error('no implementado');
+export function topeDeposito(estado: Estado | Vista, imperio: ImperioId): number {
+  return topeDepositoImpl(estado, imperio);
 }
 
 /** Unidades de mercado que el imperio puede operar por ronda, con el tope cupoMax. Con una Vista, solo para vista.yo. */
-export function cupoMercado(_estado: Estado | Vista, _imperio: ImperioId): number {
-  throw new Error('no implementado');
+export function cupoMercado(estado: Estado | Vista, imperio: ImperioId): number {
+  return cupoMercadoImpl(estado, imperio);
 }
 
 /**
  * Precio de ejecución estimado si el neto de la ronda para ese bien fuera `netoEstimado`
  * (misma fórmula del paso 3b). La interfaz y la IA lo usan para mostrar cuánto va a costar.
  */
-export function precioEjecucion(_estado: Estado | Vista, _bien: import('./tipos.ts').Bien, _netoEstimado: number): number {
-  throw new Error('no implementado');
+export function precioEjecucion(estado: Estado | Vista, bien: Bien, netoEstimado: number): number {
+  return precioEjecucionImpl(estado, bien, netoEstimado);
 }
