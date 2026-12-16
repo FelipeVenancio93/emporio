@@ -48,7 +48,7 @@ function masasDeTierra(m: Mapa): number {
 }
 
 /** Devuelve la lista de invariantes que no se cumplen (vacia si el mapa esta bien). */
-function fallas(m: Mapa, n: number): string[] {
+function fallas(m: Mapa, n: number, grano: { min: number; max: number } = MAPA.granoInicial): string[] {
   const f: string[] = [];
   const R = m.regiones;
   if (m.ancho !== MAPA.ancho || m.alto !== MAPA.alto) f.push('tamaño del mundo');
@@ -92,6 +92,8 @@ function fallas(m: Mapa, n: number): string[] {
     const suma: Partial<Record<BienBasico, number>> = {};
     for (const t of terr) suma[R[t]!.bien] = (suma[R[t]!.bien] ?? 0) + R[t]!.calidad;
     if (!suma.grano) f.push(`inicio ${k} sin grano`);
+    const g = suma.grano ?? 0;
+    if (g < grano.min || g > grano.max) f.push(`inicio ${k}: grano suma ${g} (rango ${grano.min}..${grano.max})`);
     const abundantes = BIENES_BASICOS.filter((b) => (suma[b] ?? 0) >= 3).length;
     if (abundantes < 2) f.push(`inicio ${k}: ${abundantes} abundantes`);
     const faltan = BIENES_BASICOS.filter((b) => !suma[b]).length;
@@ -207,5 +209,67 @@ describe('generarMapa: invariantes', () => {
     let max = 0;
     for (let s = 1; s <= 100; s++) max = Math.max(max, generarMapaConDetalle(s).intentos);
     expect(max).toBeLessThan(50);
+  });
+});
+
+/** Hash FNV-1a de 32 bits de un texto. */
+function fnv(texto: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i++) {
+    h ^= texto.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return '0x' + h.toString(16).padStart(8, '0');
+}
+
+function sumaGranoInicial(m: Mapa, ini: number): number {
+  let g = 0;
+  for (const t of [ini, ...m.regiones[ini]!.vecinos]) if (m.regiones[t]!.bien === 'grano') g += m.regiones[t]!.calidad;
+  return g;
+}
+
+describe('generarMapa: grano inicial', () => {
+  it('por defecto usa MAPA.granoInicial', () => {
+    for (let s = 1; s <= 50; s++) {
+      const m = generarMapa(s);
+      for (const ini of m.inicios) {
+        const g = sumaGranoInicial(m, ini);
+        expect(g).toBeGreaterThanOrEqual(MAPA.granoInicial.min);
+        expect(g).toBeLessThanOrEqual(MAPA.granoInicial.max);
+      }
+    }
+  });
+
+  it('respeta otro rango pasado por parametro (3 a 3) sin romper los demas invariantes', () => {
+    const malos: string[] = [];
+    for (let s = 1; s <= 100; s++) {
+      const m = generarMapa(s, { granoInicial: { min: 3, max: 3 } });
+      const f = fallas(m, MAPA.regionesObjetivo, { min: 3, max: 3 });
+      if (f.length > 0) malos.push(`semilla ${s}: ${f.join('; ')}`);
+    }
+    for (let s = 1; s <= 20; s++) {
+      const m = generarMapa(s, { regiones: 30, granoInicial: { min: 3, max: 3 } });
+      const f = fallas(m, 30, { min: 3, max: 3 });
+      if (f.length > 0) malos.push(`30 regiones, semilla ${s}: ${f.join('; ')}`);
+    }
+    expect(malos).toEqual([]);
+  });
+
+  it('con { min: 1, max: 99 } da exactamente los mapas del generador anterior', () => {
+    // Hashes de JSON.stringify(generarMapa(s, { regiones: 44 })) para s = 1..10, tomados del
+    // generador ANTES de agregar el grano acotado (version del commit "segunda pasada").
+    const anteriores = [
+      '0xb3da90de', '0xc1dd7af1', '0xf787fc03', '0x1fc3d7fd', '0x1fabe7c4',
+      '0x556f8b49', '0x65813ee1', '0x8e2e22c5', '0xd7cb98e9', '0xa7d44995',
+    ];
+    const ahora = anteriores.map((_, i) =>
+      fnv(JSON.stringify(generarMapa(i + 1, { regiones: 44, granoInicial: { min: 1, max: 99 } }))),
+    );
+    expect(ahora).toEqual(anteriores);
+  });
+
+  it('rechaza rangos de grano invalidos', () => {
+    expect(() => generarMapa(1, { granoInicial: { min: 0, max: 4 } })).toThrow();
+    expect(() => generarMapa(1, { granoInicial: { min: 4, max: 2 } })).toThrow();
   });
 });

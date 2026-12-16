@@ -11,6 +11,7 @@ import { Azar } from '../nucleo/azar.ts';
 import type { Mapa, Punto, Region } from '../nucleo/tipos.ts';
 import { MAPA } from '../datos/reglas.ts';
 import { ajustarInicios, asignarBienes } from './bienes.ts';
+import type { RangoGrano } from './bienes.ts';
 import { generarGeografia } from './geografia.ts';
 import type { Geografia } from './geografia.ts';
 import { area, areaConSigno, centroide } from './geometria.ts';
@@ -38,7 +39,7 @@ interface Tierra {
 }
 
 /** Un intento completo. Devuelve el mapa o el motivo por el que no sirve. */
-function intentarMapa(azar: Azar, n: number): Mapa | string {
+function intentarMapa(azar: Azar, n: number, grano: RangoGrano): Mapa | string {
   const geo = generarGeografia(azar.derivar(10), n);
   if (typeof geo === 'string') return geo;
 
@@ -52,7 +53,7 @@ function intentarMapa(azar: Azar, n: number): Mapa | string {
 
   const { bien, calidad } = asignarBienes(azar.derivar(20), centros);
   const territorios = inicios.map((r) => territorio(vecinos, r));
-  const fallo = ajustarInicios(azar.derivar(30), territorios, bien, calidad, vecinos, minimoPorBien(n));
+  const fallo = ajustarInicios(azar.derivar(30), territorios, bien, calidad, vecinos, minimoPorBien(n), grano);
   if (fallo !== null) return fallo;
 
   // Imperios en orden de reloj alrededor del centro del mundo, empezando por el norte.
@@ -74,7 +75,7 @@ function intentarMapa(azar: Azar, n: number): Mapa | string {
   }));
   const mapa: Mapa = { ancho: MAPA.ancho, alto: MAPA.alto, regiones, inicios: iniciosOrdenados };
 
-  const problemas = problemasDelMapa(mapa, n);
+  const problemas = problemasDelMapa(mapa, n, grano);
   if (problemas.length > 0) return `verificacion: ${problemas[0]}`;
   // Control extra: el redondeo no puede haber achicado ninguna region a nada.
   if (regiones.some((r) => area(r.poligono) <= 0)) return 'poligono degenerado tras redondear';
@@ -108,22 +109,41 @@ function armarTierra(geo: Geografia): Tierra {
   return { deTierra, vecinos, costera, poligonos, centros };
 }
 
+export interface OpcionesMapa {
+  /** Regiones de tierra. Por defecto MAPA.regionesObjetivo. */
+  regiones?: number;
+  /**
+   * Suma de calidad de grano admitida en el territorio de cada inicio, ambos incluidos.
+   * Por defecto MAPA.granoInicial. Con { min: 1, max: 99 } el resultado es identico al del
+   * generador anterior a esta condicion (misma semilla, mismo mapa).
+   */
+  granoInicial?: RangoGrano;
+}
+
 /** Igual que generarMapa, pero informa cuantos intentos hicieron falta y por que se descartaron. */
-export function generarMapaConDetalle(semilla: number, opciones?: { regiones?: number }): DetalleGeneracion {
+export function generarMapaConDetalle(semilla: number, opciones?: OpcionesMapa): DetalleGeneracion {
   const n = opciones?.regiones ?? MAPA.regionesObjetivo;
   if (!Number.isInteger(n) || n < 20 || n > 80) {
     throw new Error(`generarMapa: cantidad de regiones fuera de rango (${n}); se admite de 20 a 80`);
   }
+  const g = opciones?.granoInicial ?? MAPA.granoInicial;
+  const grano: RangoGrano = { min: g.min, max: g.max };
+  // El grano siempre esta presente (suma 1 o mas) y un territorio de 6 regiones suma 18 como mucho.
+  if (!Number.isInteger(grano.min) || !Number.isInteger(grano.max) || grano.min < 1 || grano.max < grano.min || grano.min > 18) {
+    throw new Error(`generarMapa: granoInicial invalido (${grano.min}..${grano.max})`);
+  }
   const raiz = new Azar(semilla);
   const descartes: string[] = [];
   for (let intento = 1; intento <= P.maxIntentos; intento++) {
-    const r = intentarMapa(raiz.derivar(intento), n);
+    const r = intentarMapa(raiz.derivar(intento), n, grano);
     if (typeof r !== 'string') return { mapa: r, intentos: intento, descartes };
     descartes.push(r);
   }
-  throw new Error(`generarMapa: no se logro un mapa valido en ${P.maxIntentos} intentos (semilla ${semilla}, ${n} regiones)`);
+  throw new Error(
+    `generarMapa: no se logro un mapa valido en ${P.maxIntentos} intentos (semilla ${semilla}, ${n} regiones, grano ${grano.min}..${grano.max})`,
+  );
 }
 
-export function generarMapa(semilla: number, opciones?: { regiones?: number }): Mapa {
+export function generarMapa(semilla: number, opciones?: OpcionesMapa): Mapa {
   return generarMapaConDetalle(semilla, opciones).mapa;
 }

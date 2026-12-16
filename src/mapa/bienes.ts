@@ -167,6 +167,124 @@ function ajustarTerritorio(
   return { abundantes, debil };
 }
 
+/** Rango admitido para la suma de calidad de grano del territorio inicial. */
+export interface RangoGrano {
+  min: number;
+  max: number;
+}
+
+/**
+ * Lleva la suma de calidad de grano del territorio al rango [min, max] y vuelve a dejar
+ * exactamente 2 bienes abundantes y a lo sumo 3 bienes presentes.
+ * Si la suma ya esta en rango NO toca nada (asi el rango { min: 1, max: 99 } reproduce el
+ * comportamiento anterior: el grano siempre suma 1 o mas). No usa azar.
+ * Devuelve los roles nuevos, o un motivo si no se pudo.
+ */
+function acotarGrano(
+  t: readonly RegionId[],
+  bien: BienBasico[],
+  calidad: Calidad[],
+  vecinos: readonly (readonly number[])[],
+  rango: RangoGrano,
+  roles: Roles,
+): Roles | string {
+  const umbral = P.umbralAbundancia;
+  const grano = (): number => sumas(t, bien, calidad).grano;
+  if (grano() >= rango.min && grano() <= rango.max) return roles;
+
+  // 1) Grano demasiado alto: bajar calidades; si todas estan en 1, pasar regiones a otro bien.
+  while (grano() > rango.max) {
+    const suyas = t.filter((r) => bien[r] === 'grano').sort((a, b) => calidad[b]! - calidad[a]! || a - b);
+    const r = suyas[0]!;
+    if (calidad[r]! > 1) {
+      calidad[r] = (calidad[r]! - 1) as Calidad;
+    } else {
+      // Pasa al otro bien presente con mayor suma (no se suma un cuarto bien).
+      const s = sumas(t, bien, calidad);
+      const otros = porValor(
+        BIENES_BASICOS.filter((b) => b !== 'grano' && s[b] > 0),
+        s,
+      );
+      if (otros.length === 0 || suyas.length <= 1) return 'no se pudo bajar el grano inicial';
+      bien[r] = otros[0]!;
+    }
+  }
+
+  // 2) Grano demasiado bajo: subir calidades; si todas estan en 3, pasar regiones a grano.
+  while (grano() < rango.min) {
+    const suyas = t.filter((r) => bien[r] === 'grano' && calidad[r]! < 3).sort((a, b) => calidad[a]! - calidad[b]! || a - b);
+    if (suyas.length > 0) {
+      calidad[suyas[0]!] = (calidad[suyas[0]!]! + 1) as Calidad;
+      continue;
+    }
+    // Se le saca una region al bien no-grano con mayor suma (el que mas puede perder).
+    const s = sumas(t, bien, calidad);
+    const donante = porValor(
+      BIENES_BASICOS.filter((b) => b !== 'grano' && s[b] > 0),
+      s,
+    )[0];
+    if (donante === undefined) return 'no se pudo subir el grano inicial';
+    const r = t.filter((x) => bien[x] === donante).sort((a, b) => calidad[a]! - calidad[b]! || a - b)[0]!;
+    bien[r] = 'grano';
+  }
+
+  // 3) Rehacer roles: el grano es abundante si llega al umbral; los demas completan hasta 2.
+  const g = grano();
+  const granoAbundante = g >= umbral;
+  const faltanAbundantes = P.abundantes - (granoAbundante ? 1 : 0);
+  let s = sumas(t, bien, calidad);
+  let otros = porValor(
+    BIENES_BASICOS.filter((b) => b !== 'grano' && s[b] > 0),
+    s,
+  );
+  if (otros.length < faltanAbundantes) {
+    // Hace falta un bien nuevo: una region del bien mas repetido pasa al bien mas comun alrededor.
+    const cuenta = cuentas(t, bien);
+    const alrededor: Record<BienBasico, number> = { grano: 0, madera: 0, piedra: 0, cobre: 0, lino: 0 };
+    for (const r of t) for (const v of vecinos[r]!) if (!t.includes(v)) alrededor[bien[v]!] += 1;
+    const nuevo = porValor(
+      BIENES_BASICOS.filter((b) => b !== 'grano' && s[b] === 0),
+      alrededor,
+    )[0];
+    const fuente = otros[0];
+    if (nuevo === undefined || fuente === undefined || cuenta[fuente] < 2) return 'no se pudo rearmar la abundancia';
+    const r = t.filter((x) => bien[x] === fuente).sort((a, b) => calidad[a]! - calidad[b]! || a - b)[0]!;
+    bien[r] = nuevo;
+    s = sumas(t, bien, calidad);
+    otros = porValor(
+      BIENES_BASICOS.filter((b) => b !== 'grano' && s[b] > 0),
+      s,
+    );
+  }
+  const abundantes: BienBasico[] = otros.slice(0, faltanAbundantes);
+  if (granoAbundante) abundantes.unshift('grano');
+  const debiles = otros.slice(faltanAbundantes);
+  if (!granoAbundante) debiles.push('grano');
+
+  // Los abundantes no-grano llegan al umbral; los debiles no-grano quedan por debajo.
+  for (const a of abundantes) {
+    if (a === 'grano') continue;
+    while (sumas(t, bien, calidad)[a] < umbral) {
+      const suyas = t.filter((r) => bien[r] === a && calidad[r]! < 3).sort((x, y) => calidad[x]! - calidad[y]! || x - y);
+      if (suyas.length === 0) return 'no se pudo rearmar la abundancia';
+      calidad[suyas[0]!] = (calidad[suyas[0]!]! + 1) as Calidad;
+    }
+  }
+  for (const d of debiles) {
+    if (d === 'grano') continue;
+    while (sumas(t, bien, calidad)[d] >= umbral) {
+      const suyas = t.filter((r) => bien[r] === d).sort((a, b) => calidad[b]! - calidad[a]! || a - b);
+      const r = suyas[0]!;
+      if (calidad[r]! > 1) calidad[r] = (calidad[r]! - 1) as Calidad;
+      else bien[r] = abundantes.find((b) => b !== 'grano') ?? 'grano';
+    }
+  }
+  const g2 = grano();
+  if (g2 < rango.min || g2 > rango.max || (g2 >= umbral) !== granoAbundante) return 'no se pudo acotar el grano inicial';
+  const debil = debiles.filter((b) => t.some((r) => bien[r] === b))[0] ?? null;
+  return { abundantes, debil };
+}
+
 /** Suma de calidades de un territorio. */
 export function totalCalidad(t: readonly RegionId[], calidad: readonly Calidad[]): number {
   let s = 0;
@@ -185,8 +303,14 @@ export function ajustarInicios(
   calidad: Calidad[],
   vecinos: readonly (readonly number[])[],
   minimo: number,
+  rangoGrano: RangoGrano,
 ): string | null {
-  const roles = territorios.map((t) => ajustarTerritorio(t, bien, calidad, vecinos));
+  const roles: Roles[] = [];
+  for (const t of territorios) {
+    const r = acotarGrano(t, bien, calidad, vecinos, rangoGrano, ajustarTerritorio(t, bien, calidad, vecinos));
+    if (typeof r === 'string') return r;
+    roles.push(r);
+  }
 
   // Justicia: acercar las sumas de calidad, sin romper los roles.
   for (let paso = 0; paso < 200; paso++) {
@@ -205,6 +329,7 @@ export function ajustarInicios(
       return t.filter((r) => {
         if (calidad[r]! >= 3) return false;
         const b = bien[r]!;
+        if (b === 'grano' && s.grano + 1 > rangoGrano.max) return false;
         if (rol.abundantes.includes(b)) return true;
         return s[b] + 1 < P.umbralAbundancia;
       });
@@ -216,6 +341,7 @@ export function ajustarInicios(
       return t.filter((r) => {
         if (calidad[r]! <= 1) return false;
         const b = bien[r]!;
+        if (b === 'grano' && s.grano - 1 < rangoGrano.min) return false;
         if (rol.abundantes.includes(b)) return s[b] - 1 >= P.umbralAbundancia;
         return true;
       });

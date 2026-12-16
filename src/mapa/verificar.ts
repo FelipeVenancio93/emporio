@@ -9,7 +9,8 @@ import { componentes } from './geografia.ts';
 import { saltosTierra, territorio } from './inicios.ts';
 import { PARAMETROS_MAPA as P, minimoPorBien, tamanoTerritorio } from './parametros.ts';
 
-export function problemasDelMapa(m: Mapa, regionesPedidas: number): string[] {
+/** Rango de grano inicial: si se omite, no se controla (solo que haya grano). */
+export function problemasDelMapa(m: Mapa, regionesPedidas: number, grano?: { min: number; max: number }): string[] {
   const out: string[] = [];
   const R = m.regiones;
   if (R.length !== regionesPedidas) out.push(`hay ${R.length} regiones y se pidieron ${regionesPedidas}`);
@@ -73,6 +74,7 @@ export function problemasDelMapa(m: Mapa, regionesPedidas: number): string[] {
     }
     totales.push(total);
     if (!hay.has('grano')) out.push(`inicio ${k}: sin grano`);
+    if (grano && (suma.grano < grano.min || suma.grano > grano.max)) out.push(`inicio ${k}: grano suma ${suma.grano}`);
     const abundantes = BIENES_BASICOS.filter((b) => suma[b] >= P.umbralAbundancia).length;
     if (abundantes !== P.abundantes) out.push(`inicio ${k}: ${abundantes} bienes abundantes`);
     const faltan = BIENES_BASICOS.length - hay.size;
