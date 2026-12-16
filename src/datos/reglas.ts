@@ -4,122 +4,97 @@
  * Son VALORES INICIALES DE DISEÑO, no resultados de pruebas (ver GDD).
  * El balance se ajusta acá, sin tocar las reglas. Cada cambio se anota en REGISTRO.md
  * con el reporte de simulación que lo justifica.
+ *
+ * Escala de la moneda: todo es entero. El precio base del grano es 30 (no 3) para que el
+ * diferencial del 10% y los movimientos de precio no se pierdan en el redondeo.
  */
-import type { Bien, Canasta, Clima, Edificio, NivelCiudad } from '../nucleo/tipos.ts';
-
-// ---------- Partida ----------
+import type { Reglas } from '../nucleo/tipos.ts';
 
 export const IMPERIOS = 4;
-export const RONDAS_MAX = 24;
-export const PRESTIGIO_META = 10;
 
-export const INICIO = {
-  moneda: 20,
-  deposito: { grano: 6, madera: 4, piedra: 2 } as Canasta,
-  /** Población de la capital al empezar (nivel Colonia). */
-  poblacion: 2,
-} as const;
+export const REGLAS: Reglas = {
+  rondasMax: 24,
+  prestigioMeta: 10,
 
-// ---------- Ciudades ----------
+  inicio: {
+    moneda: 200,
+    deposito: { grano: 6, madera: 4, piedra: 2 },
+    /** Población de la capital al empezar (nivel Colonia). */
+    poblacion: 2,
+  },
 
-/** Índice = nivel de ciudad (el 0 no se usa). */
-export const TOPE_POBLACION: Record<NivelCiudad, number> = { 1: 3, 2: 6, 3: 9 };
-export const ESPACIOS_EDIFICIOS: Record<NivelCiudad, number> = { 1: 2, 2: 4, 3: 6 };
+  topePoblacion: { 1: 3, 2: 6, 3: 9 },
+  espaciosEdificios: { 1: 2, 2: 4, 3: 6 },
 
-/** Cada poblador come esto por ronda. */
-export const GRANO_POR_POBLADOR = 1;
-/** Crecer cuesta este factor por la población actual de la ciudad, en grano. */
-export const FACTOR_GRANO_CRECER = 2;
+  /**
+   * El grano rinde doble. Motivo: con rinde = calidad y 1 de grano por poblador, una región
+   * de grano de calidad 1 alimenta solo a quien la trabaja y el arranque queda trabado
+   * (ver REGISTRO.md, crítica del contrato). PROPUESTO: pendiente de aprobación de Felipe
+   * con los datos de simulación.
+   */
+  rindeFactor: { grano: 2, madera: 1, piedra: 1, cobre: 1, lino: 1 },
+  granoPorPoblador: 1,
+  factorGranoCrecer: 2,
 
-export const FUNDAR = {
-  costo: { madera: 4, grano: 2 } as Canasta,
-  moneda: 10,
-  /** Distancia máxima por tierra (en saltos entre regiones) desde una ciudad propia. */
-  distanciaTierra: 2,
-  /** Si el imperio tiene una ciudad costera, puede fundar en cualquier región costera libre pagando este recargo. */
-  recargoPorMar: 5,
-  poblacionInicial: 1,
-} as const;
+  fundar: {
+    costo: { madera: 4, grano: 2 },
+    moneda: 100,
+    distanciaTierra: 2,
+    distanciaMar: 450,
+    recargoPorMar: 50,
+    poblacionInicial: 1,
+  },
 
-export interface CostoObra {
-  costo: Canasta;
-  /** Puntos de trabajo: cada poblador en obra aporta 1 por ronda. */
-  trabajo: number;
-}
+  edificios: {
+    almacen: { costo: { madera: 3, piedra: 1 }, trabajo: 2 },
+    mercado: { costo: { madera: 3, piedra: 2 }, trabajo: 3 },
+  },
 
-export const EDIFICIOS: Record<Edificio, CostoObra> = {
-  almacen: { costo: { madera: 3, piedra: 1 }, trabajo: 2 },
-  mercado: { costo: { madera: 3, piedra: 2 }, trabajo: 3 },
+  /** La Metrópoli (nivel 3) se habilita en el Hito 3: pide elaborados. */
+  mejora: {
+    2: { costo: { piedra: 4, madera: 4 }, trabajo: 4, poblacionMinima: 3 },
+  },
+
+  deposito: { topeBase: 8, topePorAlmacen: 4 },
+
+  precioBase: {
+    grano: 30,
+    madera: 30,
+    piedra: 40,
+    cobre: 50,
+    lino: 30,
+    bronce: 120,
+    purpura: 100,
+    estatuas: 140,
+  },
+
+  mercado: {
+    diferencialPct: 10,
+    sensibilidadPorMil: 40,
+    reversionPct: 10,
+    pisoPct: 40,
+    techoPct: 300,
+    cupoBase: 4,
+    cupoPorMercado: 2,
+    cupoMax: 10,
+  },
+
+  climas: [
+    { id: 'calma', nombre: 'Calma', efecto: {}, peso: 8 },
+    { id: 'buena_cosecha', nombre: 'Buena cosecha', efecto: { grano: 1 }, peso: 3 },
+    { id: 'sequia', nombre: 'Sequía', efecto: { grano: -1 }, peso: 3 },
+    { id: 'lluvias', nombre: 'Lluvias', efecto: { madera: 1, lino: 1 }, peso: 2 },
+    { id: 'plaga', nombre: 'Plaga', efecto: { lino: -1 }, peso: 2 },
+    { id: 'veta_rica', nombre: 'Veta rica', efecto: { cobre: 1 }, peso: 2 },
+    { id: 'derrumbe', nombre: 'Derrumbe', efecto: { piedra: -1 }, peso: 2 },
+  ],
+
+  pronostico: { aciertoPct1: 70, aciertoPct2: 50 },
+
+  prestigioPorNivel: { 1: 0, 2: 1, 3: 2 },
 };
 
-/** Mejora HACIA ese nivel. La Metrópoli (nivel 3) se habilita en el Hito 3: pide elaborados. */
-export const MEJORA: Partial<Record<NivelCiudad, CostoObra & { poblacionMinima: number }>> = {
-  2: { costo: { piedra: 4, madera: 4 }, trabajo: 4, poblacionMinima: 3 },
-};
-
-// ---------- Depósito ----------
-
-export const DEPOSITO = {
-  topeBase: 8,
-  topePorAlmacen: 4,
-} as const;
-
-// ---------- Mercado ----------
-
-export const PRECIO_BASE: Record<Bien, number> = {
-  grano: 3,
-  madera: 3,
-  piedra: 4,
-  cobre: 5,
-  lino: 3,
-  bronce: 12,
-  purpura: 10,
-  estatuas: 14,
-};
-
-export const MERCADO = {
-  /** El que vende cobra precio × (1 − diferencial). El que compra paga el precio lleno. */
-  diferencial: 0.1,
-  /** Por cada unidad neta comprada entre todos, el precio sube esta fracción (y baja si el neto es venta). */
-  sensibilidad: 0.04,
-  /** Cada ronda el precio recorre esta fracción de la distancia hacia su precio base. */
-  reversion: 0.1,
-  /** Límites del precio, como múltiplos del precio base. */
-  pisoFactor: 0.4,
-  techoFactor: 3,
-  /** Unidades que un imperio puede operar por ronda (compras + ventas, todos los bienes). */
-  cupoBase: 4,
-  cupoPorMercado: 2,
-} as const;
-
-// ---------- Clima ----------
-
-export const CLIMAS: readonly (Clima & { peso: number })[] = [
-  { id: 'calma', nombre: 'Calma', efecto: {}, peso: 8 },
-  { id: 'buena_cosecha', nombre: 'Buena cosecha', efecto: { grano: 1 }, peso: 3 },
-  { id: 'sequia', nombre: 'Sequía', efecto: { grano: -1 }, peso: 3 },
-  { id: 'lluvias', nombre: 'Lluvias', efecto: { madera: 1, lino: 1 }, peso: 2 },
-  { id: 'plaga', nombre: 'Plaga', efecto: { lino: -1 }, peso: 2 },
-  { id: 'veta_rica', nombre: 'Veta rica', efecto: { cobre: 1 }, peso: 2 },
-  { id: 'derrumbe', nombre: 'Derrumbe', efecto: { piedra: -1 }, peso: 2 },
-];
-
-export const PRONOSTICO = {
-  /** Probabilidad de que el pronóstico a una ronda sea el clima real. */
-  acierto1: 0.7,
-  /** Ídem, a dos rondas. */
-  acierto2: 0.5,
-} as const;
-
-// ---------- Prestigio ----------
-
-export const PRESTIGIO = {
-  /** Puntos por ciudad según su nivel. La Colonia no da. */
-  porNivel: { 1: 0, 2: 1, 3: 2 } as Record<NivelCiudad, number>,
-} as const;
-
-// ---------- Mapa ----------
-
+/** Parámetros del generador de mapas (no viajan en el estado: el mapa se genera antes). */
 export const MAPA = {
   /** Regiones de tierra buscadas. Sujeto a la prueba de legibilidad del Hito 2. */
   regionesObjetivo: 44,

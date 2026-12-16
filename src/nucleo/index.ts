@@ -1,102 +1,170 @@
 /**
- * API PÚBLICA DEL NÚCLEO — Hito 1
+ * API PÚBLICA DEL NÚCLEO — Hito 1 (v2, corregida después de la crítica cruzada)
  *
  * Lo único que mapa, ia, sim y ui pueden importar del núcleo es este archivo,
  * tipos.ts y azar.ts. La implementación va en archivos aparte dentro de src/nucleo/
- * y se reexporta desde acá.
+ * y se reexporta desde acá. El núcleo lee los números de `estado.reglas` (abreviado R),
+ * nunca de src/datos.
+ *
+ * Aritmética: moneda y precios son enteros. "redondear(num, den)" es la división entera
+ * al más cercano con las mitades hacia arriba: floor((2·num + den) / (2·den)).
+ * No se usa toFixed ni Math.round sobre fracciones decimales.
+ *
+ * =====================================================================
+ * CÓMO SE CREA UNA PARTIDA (crearPartida)
+ * =====================================================================
+ * - reglas = opciones.reglas ?? REGLAS (el que llama pasa las reglas; ver firma).
+ * - Un imperio por cada entrada de mapa.inicios, con id = índice, moneda y depósito de
+ *   R.inicio (los bienes que no figuran valen 0), era 1, nombre "Imperio N".
+ * - Una capital por imperio en mapa.inicios[i]: nivel 1, población R.inicio.poblacion,
+ *   sin tareas, sin edificios, sin obra, hambrientos 0. id de ciudad = índice.
+ *   Territorio: su región más las vecinas que no estén ya en el territorio de otra capital.
+ *   Se reclaman en orden de id de imperio.
+ * - Mercado: precio y precioAnterior = R.precioBase.
+ * - Azar: a = new Azar(semilla). El clima usa un generador derivado: c = a.derivar(1).
+ *   Para cada ronda i = 0 .. rondasMax − 1, EN ESTE ORDEN de sorteos sobre c:
+ *     1. real = c.elegirPonderado(climas por peso)            → secuencia[i]
+ *     2. si c.entero(1, 100) <= aciertoPct1: pronostico1[i] = real;
+ *        si no: pronostico1[i] = c.elegirPonderado(climas SIN el real, por peso)
+ *     3. lo mismo con aciertoPct2                              → pronostico2[i]
+ *   Así el acierto efectivo es exactamente el porcentaje de las reglas.
+ * - estado.azar = a.estado() (después de derivar). ronda = 1. terminado = false.
  *
  * =====================================================================
  * CÓMO SE RESUELVE UNA RONDA (resolverRonda)
  * =====================================================================
- * Entrada: el Estado de la ronda R y un Plan por imperio (planes[i] es el del imperio i).
- * Salida: el Estado de la ronda R+1 (o el final) y la lista de Eventos. No modifica la entrada.
- * Si estado.terminado es true, lanza un error.
+ * Entrada: el Estado de la ronda N y un Plan por imperio (planes[i] es el del imperio i;
+ * tiene que haber exactamente uno por imperio). Salida: el Estado siguiente y TODOS los
+ * eventos. No modifica la entrada. Si estado.terminado es true, lanza un error.
+ * El azar de la ronda: a = new Azar(estado.azar); al final, estado.azar = a.estado().
  *
- * Paso 0 — Clima. Evento 'clima' con el clima real de la ronda R.
+ * Paso 0 — Clima. Evento 'clima' con secuencia[N − 1].
  *
- * Paso 1 — Órdenes inmediatas. Se recorre a los imperios en orden de id y, dentro de cada
- *   plan, las órdenes en el orden dado. Cada orden se valida con validarOrden contra el
- *   estado tal como quedó después de las órdenes anteriores. Si no es válida: evento
- *   'rechazo' con el motivo, y se sigue con la próxima.
- *   - asignar: reemplaza trabajo y enObra de la ciudad.
- *   - construir / mejorar: descuenta el costo del depósito y crea la obra con hecho = 0.
- *   - fundar: descuenta costo y moneda, crea la ciudad (nivel 1, población inicial de reglas,
- *     sin asignar). Su territorio es su región más las regiones vecinas que no estén en el
- *     territorio de ninguna otra ciudad. Evento 'fundacion'.
- *   - crecer: queda anotado para el paso 6.
- *   - mercado: queda anotada para el paso 3.
- *   Dos imperios no pueden fundar en la misma región ni en regiones cuyo territorio se pise:
- *   como se resuelve en orden de id, el segundo recibe 'rechazo'. Para que eso no favorezca
- *   siempre al mismo, el orden de los imperios en este paso ROTA: en la ronda R empieza el
- *   imperio (R − 1) mod cantidad.
+ * Paso 1 — Asignaciones. Por imperio en orden de id, sus órdenes 'asignar' en el orden del
+ *   plan: se valida y, si vale, reemplaza `tareas` de la ciudad; si no, evento 'rechazo'.
+ *   Las órdenes 'mercado' se anotan para el paso 3; 'construir', 'mejorar' y 'fundar' para
+ *   el paso 4; 'crecer' para el paso 6.
  *
- * Paso 2 — Producción. Por cada ciudad: sus pobladores hambrientos no trabajan. Se quitan
- *   primero de la obra y después del final de la lista `trabajo` (solo para el cálculo de
- *   esta ronda; la asignación guardada no cambia). Cada región trabajada rinde
- *   max(0, calidad + efecto del clima sobre ese bien). Va al depósito del imperio.
- *   Un evento 'produccion' por imperio y bien (solo si la cantidad es mayor que 0).
+ * Paso 2 — Producción. Por cada ciudad se ejecutan solo las primeras
+ *   (poblacion − hambrientos) tareas de su lista. Cada tarea 'region' ejecutada rinde
+ *   max(0, calidad × R.rindeFactor[bien] + efecto del clima sobre ese bien) al depósito del
+ *   imperio. Un evento 'produccion' por imperio y bien (solo si la cantidad es mayor que 0).
+ *   Se recuerda, por ciudad, cuántas tareas 'obra' quedaron entre las ejecutadas (paso 4).
  *
- * Paso 3 — Mercado. Todas las órdenes se ejecutan al precio de apertura (mercado.precio).
- *   Por imperio, en el orden de su plan, hasta agotar su cupo (cupoMercado). Cada orden se
- *   recorta a lo posible: cupo restante; en una venta, lo que hay en depósito; en una compra,
- *   lo que alcanza a pagar. Si después del recorte queda en 0, no hay evento.
- *   - Compra de n: paga ceil(n × precio).
- *   - Venta de n: cobra floor(n × precio × (1 − diferencial)).
- *   Evento 'mercado' por operación (cantidad con signo; moneda con signo: negativa si pagó).
- *   Después, por cada bien, con N = neto comprado entre todos (compras − ventas):
- *     p1 = precio × (1 + sensibilidad × N)
- *     p2 = p1 + reversion × (base − p1)
- *     nuevo = limitar(p2, base × pisoFactor, base × techoFactor), redondeado a 2 decimales
- *   precioAnterior pasa a ser el precio de apertura de R. Evento 'precio' si cambió.
+ * Paso 3 — Mercado.
+ *   a) Recorte por cupo y existencias. Por imperio en orden de id, sus órdenes 'mercado' en
+ *      el orden del plan. Las inválidas (cantidad no entera o 0) dan 'rechazo'. Cada orden
+ *      se recorta al cupo que le queda al imperio (cupoMercado; cada unidad comprada o
+ *      vendida consume 1). Una venta se recorta además a lo que haya en depósito de ese
+ *      bien DESCONTANDO lo ya comprometido en ventas anteriores del mismo plan.
+ *      Después, las compras del imperio se recortan a un presupuesto tentativo, para que
+ *      nadie infle el precio con compras que no puede pagar: presupuesto = moneda +
+ *      suma, sobre sus ventas ya recortadas, de floor(n × precio × (100 − diferencialPct) / 100);
+ *      recorriendo sus compras en el orden del plan, cada una se recorta a
+ *      floor(presupuesto restante / precio) y descuenta n × precio del presupuesto
+ *      (precio = el de apertura). Lo que queda en 0 se descarta sin evento.
+ *   b) Precio de ejecución, por bien. T = neto tentativo entre todos (compras − ventas,
+ *      tal como quedaron en a). ejec = max(1, redondear(precio × (2000 + sens × T), 2000)),
+ *      con sens = R.mercado.sensibilidadPorMil. Es el precio de apertura corrido la MITAD
+ *      del impacto de las órdenes de la ronda: el que mueve el precio lo paga.
+ *   c) Ventas. Por imperio en orden de id, en el orden del plan: saca los bienes y cobra
+ *      floor(n × ejec × (100 − diferencialPct) / 100). Evento 'mercado'.
+ *   d) Compras. Por imperio en orden de id, en el orden del plan: se recorta a lo que
+ *      alcanza a pagar, floor(moneda / ejec); paga n × ejec; suma los bienes. Evento
+ *      'mercado' (si quedó en 0, sin evento). La plata de sus ventas de (c) ya cuenta.
+ *   e) Precio nuevo, por bien, con M = neto REAL (después de todos los recortes), base =
+ *      R.precioBase[bien], rev = reversionPct:
+ *        num   = precio × (1000 + sens × M) × (100 − rev) + base × 1000 × rev
+ *        nuevo = redondear(num, 100000)
+ *        nuevo = limitar(nuevo, ceil(base × pisoPct / 100), floor(base × techoPct / 100))
+ *      precioAnterior = precio de apertura de N. Evento 'precio' si cambió.
  *
- * Paso 4 — Obras. Por cada ciudad con obra: hecho += pobladores en obra que no están
- *   hambrientos. Si hecho >= total: se aplica (se suma el edificio, o sube el nivel), la
- *   obra pasa a null, enObra pasa a 0 y se emite 'obraTerminada'.
+ * Paso 4 — Obras y fundaciones.
+ *   a) Orden de los imperios: a.mezclar([ids]). Se sortea SIEMPRE, haya órdenes o no.
+ *   b) Por imperio en ese orden, sus órdenes 'construir', 'mejorar' y 'fundar' en el orden
+ *      del plan. Cada una se valida contra el estado de ese momento (el depósito ya tiene
+ *      la producción y el mercado de esta ronda). Si vale, se aplica y se paga; si no,
+ *      evento 'rechazo'.
+ *      - construir / mejorar: descuenta el costo, crea la obra con hecho = 0. 'obraIniciada'.
+ *      - fundar: descuenta costo y moneda (más el recargo si es por mar). Crea la ciudad con
+ *        id = ciudades.length, nivel 1, población R.fundar.poblacionInicial, hambrientos 0,
+ *        y una tarea por defecto: trabajar su propia región. Territorio: su región más las
+ *        vecinas que no estén en el territorio de ninguna ciudad. Evento 'fundacion'.
+ *   c) Avance. Por cada ciudad con obra, en orden de id: hecho += tareas 'obra' ejecutadas
+ *      en el paso 2 (las ciudades fundadas en esta ronda aportan 0). Una obra creada en (b)
+ *      avanza en esta misma ronda. Si hecho >= total: se suma el edificio o sube el nivel,
+ *      obra = null, se quitan de `tareas` todas las entradas 'obra' y evento 'obraTerminada'.
+ *   Una tarea 'obra' en una ciudad sin obra no hace nada (el poblador queda de hecho ocioso).
  *
- * Paso 5 — Alimentación. Por imperio: necesita (población total × grano por poblador).
- *   Come lo que haya. Evento 'consumo'. Si falta, los pobladores sin comer se reparten de a
- *   uno entre sus ciudades, empezando por la de mayor población (desempate: menor id) y
- *   dando vueltas, sin pasar la población de cada una. Eso define `hambrientos` de cada
- *   ciudad para la ronda siguiente (evento 'hambre' por ciudad afectada). Si no falta,
- *   hambrientos = 0 en todas.
+ * Paso 5 — Alimentación. Por imperio en orden de id: necesita población total ×
+ *   R.granoPorPoblador (incluye las colonias fundadas en esta ronda). Come lo que haya.
+ *   Evento 'consumo'. Si falta, los pobladores sin comer se reparten de a uno entre sus
+ *   ciudades, empezando por la de mayor población (desempate: menor id) y dando vueltas,
+ *   sin pasar la población de cada una. Eso define `hambrientos` de cada ciudad para la
+ *   ronda siguiente (evento 'hambre' por ciudad afectada). Si no falta, hambrientos = 0.
  *
- * Paso 6 — Crecimiento. Por cada orden 'crecer' anotada, en orden: se cumple si el imperio
- *   no tuvo hambre en esta ronda, la ciudad está por debajo de su tope y el depósito tiene
- *   el grano que cuesta (factor × población actual). Descuenta, población += 1 (queda
- *   ocioso). Evento 'crecimiento'. Si no se cumple, se ignora sin evento.
+ * Paso 6 — Crecimiento. Por imperio en orden de id, sus órdenes 'crecer' en el orden del
+ *   plan. Rechazo si la ciudad no es suya, si ya está en su tope, o si es la segunda orden
+ *   sobre la misma ciudad en esta ronda ('crecer_repetido'). Las demás se cumplen solo si
+ *   el imperio no tuvo hambre en esta ronda y el depósito tiene el grano que cuesta
+ *   (R.factorGranoCrecer × población actual de la ciudad): descuenta, población += 1 (queda
+ *   ocioso), evento 'crecimiento'. Si no alcanza el grano o hubo hambre, se ignora sin evento.
  *
- * Paso 7 — Depósito. Por imperio y bien: lo que supere el tope (topeDeposito) se pierde.
- *   Evento 'desperdicio'.
+ * Paso 7 — Depósito. Por imperio y bien: lo que supere topeDeposito se pierde. 'desperdicio'.
  *
- * Paso 8 — Cierre. Si algún imperio llegó a PRESTIGIO_META, o R === RONDAS_MAX: terminado.
- *   Gana el de mayor prestigio; desempata la mayor moneda; después, el menor id. Evento 'fin'.
- *   Si no terminó: ronda = R + 1.
+ * Paso 8 — Cierre. Si algún imperio llegó a R.prestigioMeta, o N === R.rondasMax: terminado.
+ *   Gana el de mayor prestigio; desempata la mayor monedaNeta; después, el menor id.
+ *   Evento 'fin'. Si no terminó: ronda = N + 1.
  *
  * =====================================================================
  * CUÁNDO UNA ORDEN ES VÁLIDA (validarOrden)
  * =====================================================================
- * Devuelve null si es válida, o un motivo corto en castellano si no.
- * - Común: la ciudad existe y es del imperio.
- * - asignar: todas las regiones están en el territorio de la ciudad, sin repetir;
- *   enObra >= 0 y entero; enObra > 0 solo si hay obra; trabajo.length + enObra <= población.
- * - construir: no hay obra en curso; la ciudad no tiene ya ese edificio; hay espacio
- *   (edificios < espacios del nivel); el depósito cubre el costo.
- * - mejorar: no hay obra en curso; existe la mejora al nivel siguiente en reglas;
- *   población >= mínima; el depósito cubre el costo.
- * - crecer: la ciudad está por debajo de su tope. (El grano se verifica en el paso 6.)
- * - fundar: la región no está en el territorio de ninguna ciudad; está a distancia por
- *   tierra <= FUNDAR.distanciaTierra de la región de alguna ciudad propia, O es costera y
- *   el imperio tiene alguna ciudad en región costera (en ese caso se suma el recargo);
- *   el depósito cubre el costo y la moneda alcanza. Si valen las dos vías, no hay recargo.
- * - mercado: cantidad entera distinta de 0. (Los recortes son del paso 3.)
+ * Devuelve null si vale, o un Rechazo. Evalúa contra el estado (o la vista) recibido, tal
+ * cual está: la interfaz y la IA lo usan para saber qué se puede pedir ahora.
+ * Con una Vista solo se pueden validar órdenes del propio imperio (vista.yo).
+ * - Común a las que nombran una ciudad: existe ('ciudad_inexistente') y es del imperio
+ *   ('ciudad_ajena').
+ * - asignar: tareas.length <= población; toda región está en el territorio de la ciudad;
+ *   ninguna región repetida. Si no: 'asignacion_invalida'. Se permiten tareas 'obra'
+ *   aunque no haya obra.
+ * - construir: no hay obra ('obra_en_curso'); no tiene ya ese edificio ('edificio_repetido');
+ *   edificios < espacios del nivel ('sin_espacio'); el depósito cubre el costo ('faltan_bienes').
+ * - mejorar: no hay obra; existe R.mejora[nivel + 1] ('mejora_no_disponible');
+ *   población >= mínima ('poblacion_insuficiente'); el depósito cubre el costo.
+ * - crecer: población < tope del nivel ('tope_poblacion'). El grano se mira en el paso 6.
+ * - fundar: la región no está en el territorio de ninguna ciudad ('region_ocupada').
+ *   Alcance ('region_lejana' si no se cumple ninguna):
+ *     por tierra: distancia en saltos por `vecinos` <= R.fundar.distanciaTierra desde la
+ *       región de alguna ciudad propia;
+ *     por mar: la región es costera y alguna ciudad propia está en una región costera cuyo
+ *       centro está a distancia en línea recta <= R.fundar.distanciaMar.
+ *   Si llega por tierra no hay recargo; si solo llega por mar, la moneda necesaria es
+ *   R.fundar.moneda + R.fundar.recargoPorMar. Depósito cubre el costo ('faltan_bienes') y
+ *   la moneda alcanza ('falta_moneda').
+ * - mercado: cantidad entera y distinta de 0 ('cantidad_invalida'). Los recortes son del paso 3.
+ *
+ * =====================================================================
+ * QUÉ VE CADA UNO (vista, eventosPara)
+ * =====================================================================
+ * vista(): se arma copiando campo por campo según los tipos Vista, ImperioVisible y
+ *   CiudadVisible. Nunca se devuelve una referencia a un objeto del Estado.
+ *   pronostico = [pronostico1[N], pronostico2[N + 1]] (índices de arreglo; null si se pasan
+ *   del final). climaActual = secuencia[N − 1].
+ * eventosPara(): de los eventos de una ronda, un imperio ve:
+ *   - siempre: 'clima', 'precio', 'obraTerminada', 'fundacion', 'crecimiento', 'fin';
+ *   - solo los propios: 'rechazo', 'produccion', 'mercado', 'obraIniciada', 'consumo',
+ *     'hambre', 'desperdicio'.
  */
 import type {
   DesglosePrestigio,
   Estado,
+  Evento,
   ImperioId,
   Mapa,
   Orden,
   Plan,
+  Rechazo,
+  Reglas,
   ResultadoRonda,
   Vista,
 } from './tipos.ts';
@@ -105,16 +173,11 @@ export type * from './tipos.ts';
 export { BIENES, BIENES_BASICOS, BIENES_ELABORADOS } from './tipos.ts';
 export { Azar } from './azar.ts';
 
-/**
- * Arma el estado inicial. Cada imperio recibe INICIO (moneda, depósito) y una capital de
- * nivel 1 en mapa.inicios[i], con la población inicial sin asignar. El territorio de cada
- * capital se reclama en orden de id. Genera el clima de todas las rondas y sus pronósticos.
- */
-export function crearPartida(_opciones: { semilla: number; mapa: Mapa }): Estado {
+export function crearPartida(_opciones: { semilla: number; mapa: Mapa; reglas: Reglas }): Estado {
   throw new Error('no implementado');
 }
 
-export function validarOrden(_estado: Estado | Vista, _imperio: ImperioId, _orden: Orden): string | null {
+export function validarOrden(_estado: Estado | Vista, _imperio: ImperioId, _orden: Orden): Rechazo | null {
   throw new Error('no implementado');
 }
 
@@ -126,17 +189,35 @@ export function prestigio(_estado: Estado, _imperio: ImperioId): DesglosePrestig
   throw new Error('no implementado');
 }
 
+/** Moneda menos deuda. En el Hito 1 no hay deuda: devuelve la moneda. */
+export function monedaNeta(_estado: Estado, _imperio: ImperioId): number {
+  throw new Error('no implementado');
+}
+
 /** Lo que el imperio puede ver. Es lo único que reciben la IA y la interfaz. */
 export function vista(_estado: Estado, _imperio: ImperioId): Vista {
   throw new Error('no implementado');
 }
 
-/** Tope de depósito por bien del imperio (base + almacenes de todas sus ciudades). */
+/** Los eventos de la ronda que ese imperio tiene derecho a ver. */
+export function eventosPara(_eventos: readonly Evento[], _imperio: ImperioId): Evento[] {
+  throw new Error('no implementado');
+}
+
+/** Tope de depósito por bien del imperio (base + almacenes de todas sus ciudades). Con una Vista, solo para vista.yo. */
 export function topeDeposito(_estado: Estado | Vista, _imperio: ImperioId): number {
   throw new Error('no implementado');
 }
 
-/** Unidades de mercado que el imperio puede operar por ronda. */
+/** Unidades de mercado que el imperio puede operar por ronda, con el tope cupoMax. Con una Vista, solo para vista.yo. */
 export function cupoMercado(_estado: Estado | Vista, _imperio: ImperioId): number {
+  throw new Error('no implementado');
+}
+
+/**
+ * Precio de ejecución estimado si el neto de la ronda para ese bien fuera `netoEstimado`
+ * (misma fórmula del paso 3b). La interfaz y la IA lo usan para mostrar cuánto va a costar.
+ */
+export function precioEjecucion(_estado: Estado | Vista, _bien: import('./tipos.ts').Bien, _netoEstimado: number): number {
   throw new Error('no implementado');
 }
