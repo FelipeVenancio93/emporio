@@ -69,6 +69,11 @@ export function vistaDeSesion(sesion: Sesion): Vista {
   return vista(sesion.estado, sesion.humano);
 }
 
+/** La semilla de la partida, para mostrarla y poder reproducirla. */
+export function semillaDeSesion(sesion: Sesion): number {
+  return sesion.estado.semilla;
+}
+
 /** Prestigio de todos los imperios tal como lo ve el jugador (es público). */
 function prestigios(v: Vista): number[] {
   const p: number[] = [];

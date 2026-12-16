@@ -17,8 +17,10 @@
  * 2. CAPAS (quién puede importar a quién)
  * =====================================================================
  *   ui  →  sesion  →  nucleo, mapa, ia, datos
+ *   (la interfaz puede leer src/datos SOLO para configurar una partida nueva: rondas de la
+ *   partida corta, tamaño del mapa. Durante la partida, los números salen de vista.reglas.)
  * - La interfaz juega SOLO a través de src/sesion/sesion.ts: crearSesion, vistaDeSesion,
- *   terminarRonda, serializarSesion, deserializarSesion.
+ *   terminarRonda, semillaDeSesion, serializarSesion, deserializarSesion.
  * - La interfaz dibuja SOLO a partir de la Vista (nunca lee sesion.estado) y de
  *   dibujoDelMapa(vista.mapa) (src/mapa/dibujo.ts).
  * - Ninguna regla del juego se reescribe en la interfaz. Todo número que se muestra sale del
