@@ -102,3 +102,24 @@ export function minimoPorBien(regiones: number): number {
   const proporcional = Math.floor((MAPA.minimoPorBien * regiones) / MAPA.regionesObjetivo);
   return Math.max(1, Math.min(MAPA.minimoPorBien, proporcional));
 }
+
+/**
+ * PARAMETROS DEL DIBUJO DEL MAPA (src/mapa/dibujo.ts). No cambian el Mapa ni las reglas:
+ * solo la geometria con la que se dibuja.
+ */
+export const PARAMETROS_DIBUJO = {
+  /** Desplazamiento del punto medio de cada arista de costa, como fraccion de su largo. */
+  desplazamiento: 0.13,
+  /** Aristas de costa mas largas que esto se parten en 2; mas largas que el doble, en 4. */
+  largoParaPartir: 30,
+  /** Pasadas de suavizado de Chaikin sobre cada tramo de costa. */
+  pasadasSuavizado: 2,
+  /** La costa deformada conserva al menos esta fraccion de la holgura que tenia la costa recta. */
+  holguraMinima: 0.5,
+  /** Cambio de area maximo que un tramo de costa puede causar, como fraccion del area de su region. */
+  cambioAreaTramo: 0.06,
+  /** Veces que se reduce a la mitad la deformacion de un tramo que no pasa los controles. */
+  reintentos: 4,
+  /** Precision (unidades del mapa) de la busqueda del ancla. */
+  precisionAncla: 1,
+} as const;
