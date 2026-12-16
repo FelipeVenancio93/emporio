@@ -268,8 +268,13 @@ export function resolverRonda(entrada: Estado, planes: readonly Plan[]): Resulta
           edificios: [],
           obra: null,
         };
+        // Los colonos salen de la ciudad de origen.
+        const origen = estado.ciudades[analisis.origen]!;
+        origen.poblacion -= R.fundar.colonos;
+        if (origen.tareas.length > origen.poblacion) origen.tareas = origen.tareas.slice(0, origen.poblacion);
+        origen.hambrientos = Math.min(origen.hambrientos, origen.poblacion);
         estado.ciudades.push(nueva);
-        eventos.push({ tipo: 'fundacion', imperio: id, ciudad: nueva.id, region });
+        eventos.push({ tipo: 'fundacion', imperio: id, ciudad: nueva.id, region, origen: origen.id });
       }
     }
   }

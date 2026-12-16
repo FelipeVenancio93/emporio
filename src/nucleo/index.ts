@@ -89,7 +89,10 @@
  *      - fundar: descuenta costo y moneda (más el recargo si es por mar). Crea la ciudad con
  *        id = ciudades.length, nivel 1, población R.fundar.poblacionInicial, hambrientos 0,
  *        y una tarea por defecto: trabajar su propia región. Territorio: su región más las
- *        vecinas que no estén en el territorio de ninguna ciudad. Evento 'fundacion'.
+ *        vecinas que no estén en el territorio de ninguna ciudad.
+ *        La ciudad de origen (ver validarOrden) pierde R.fundar.colonos pobladores; si le
+ *        quedan más tareas que pobladores, se recorta el final de su lista de tareas, y
+ *        hambrientos = min(hambrientos, población). Evento 'fundacion' con `origen`.
  *   c) Avance. Por cada ciudad con obra, en orden de id: hecho += tareas 'obra' ejecutadas
  *      en el paso 2 (las ciudades fundadas en esta ronda aportan 0). Una obra creada en (b)
  *      avanza en esta misma ronda. Si hecho >= total: se suma el edificio o sube el nivel,
@@ -138,9 +141,16 @@
  *       región de alguna ciudad propia;
  *     por mar: la región es costera y alguna ciudad propia está en una región costera cuyo
  *       centro está a distancia en línea recta <= R.fundar.distanciaMar.
- *   Si llega por tierra no hay recargo; si solo llega por mar, la moneda necesaria es
+ *   Ciudad de origen: entre las ciudades propias que ALCANZAN la región (por tierra o por
+ *   mar, según las dos reglas de arriba, medido desde esa ciudad) y tienen población >=
+ *   max(R.fundar.poblacionMinima, R.fundar.colonos + 1), se elige: primero las que llegan
+ *   por tierra; después la de mayor población; después la de menor id. Si alguna ciudad
+ *   alcanza la región pero ninguna tiene la población: 'sin_colonos'.
+ *   Si el origen llega por tierra no hay recargo; si llega por mar, la moneda necesaria es
  *   R.fundar.moneda + R.fundar.recargoPorMar. Depósito cubre el costo ('faltan_bienes') y
  *   la moneda alcanza ('falta_moneda').
+ *   (Con poblacionMinima = 0 y colonos = 0 la regla equivale a la anterior: cualquier
+ *   ciudad que alcance sirve de origen y nadie pierde pobladores.)
  * - mercado: cantidad entera y distinta de 0 ('cantidad_invalida'). Los recortes son del paso 3.
  *
  * =====================================================================

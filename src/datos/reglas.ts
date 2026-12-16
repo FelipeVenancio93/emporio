@@ -43,6 +43,14 @@ export const REGLAS: Reglas = {
     distanciaMar: 450,
     recargoPorMar: 50,
     poblacionInicial: 1,
+    /**
+     * Fundar cuesta un colono: sale de una ciudad propia con 3 o más pobladores.
+     * Motivo: con las reglas anteriores la primera fundación caía en la ronda 1 (mediana,
+     * 1.000 partidas) y la tierra libre se repartía por sorteo antes de que nadie decidiera
+     * nada. PROPUESTO: pendiente de aprobación de Felipe con los datos de simulación.
+     */
+    poblacionMinima: 3,
+    colonos: 1,
   },
 
   edificios: {
@@ -103,4 +111,11 @@ export const MAPA = {
   alto: 1250,
   /** Cuántas regiones mínimas de cada bien tiene que haber en el mapa. */
   minimoPorBien: 6,
+  /**
+   * Suma de calidad de las regiones de grano en el territorio de cada inicio.
+   * Motivo: con "al menos una región de grano" el 32% de los imperios arrancaba con un solo
+   * grano de calidad 1 y ganaba el 6,7% de las veces; los que sumaban 8 ganaban el 75%
+   * (1.000 partidas). PROPUESTO: pendiente de aprobación de Felipe.
+   */
+  granoInicial: { min: 2, max: 4 },
 } as const;

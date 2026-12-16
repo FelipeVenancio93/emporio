@@ -26,7 +26,8 @@ describe('pureza', () => {
   it('resolverRonda no modifica el estado ni los planes congelados', () => {
     // Un estado con de todo: obras, hambre, mercado, fundacion.
     const e = partidaDos();
-    ciudad(e, 0).tareas = [region(0), OBRA];
+    ciudad(e, 0).poblacion = 3; // puede mandar colonos
+    ciudad(e, 0).tareas = [region(0), OBRA, region(1)];
     ciudad(e, 1).hambrientos = 1;
     e.imperios[1]!.deposito.grano = 0;
     const ps: Plan[] = planes(2, {
@@ -135,7 +136,7 @@ describe('vista y eventosPara', () => {
       { tipo: 'precio', bien: 'grano', antes: 30, despues: 32 },
       { tipo: 'obraIniciada', imperio: 1, ciudad: 1, obra: { tipo: 'mejora', hecho: 0, total: 4 } },
       { tipo: 'obraTerminada', imperio: 1, ciudad: 1, obra: { tipo: 'mejora', hecho: 4, total: 4 } },
-      { tipo: 'fundacion', imperio: 1, ciudad: 2, region: 2 },
+      { tipo: 'fundacion', imperio: 1, ciudad: 2, region: 2, origen: 1 },
       { tipo: 'consumo', imperio: 1, grano: 2 },
       { tipo: 'consumo', imperio: 0, grano: 2 },
       { tipo: 'hambre', imperio: 1, ciudad: 1, pobladores: 1 },

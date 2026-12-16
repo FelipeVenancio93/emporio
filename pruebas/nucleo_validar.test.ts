@@ -72,8 +72,12 @@ describe('validarOrden', () => {
     expect(rechazos.map((x) => x.tipo === 'rechazo' && x.rechazo.codigo)).toEqual(['crecer_repetido']);
   });
 
-  it('fundar: region_ocupada, region_lejana, faltan_bienes, falta_moneda, por tierra y por mar', () => {
+  it('fundar: region_ocupada, region_lejana, sin_colonos, faltan_bienes, falta_moneda, por tierra y por mar', () => {
     const e = partidaDos();
+    // Con 2 pobladores la capital no puede mandar colonos (poblacionMinima 3).
+    expect(codigo(validarOrden(e, 0, { tipo: 'fundar', region: 2 }))).toBe('sin_colonos');
+    expect(codigo(validarOrden(e, 0, { tipo: 'fundar', region: 7 }))).toBe('sin_colonos');
+    ciudad(e, 0).poblacion = 3;
     expect(codigo(validarOrden(e, 0, { tipo: 'fundar', region: 1 }))).toBe('region_ocupada'); // propia
     expect(codigo(validarOrden(e, 0, { tipo: 'fundar', region: 3 }))).toBe('region_ocupada'); // rival
     expect(codigo(validarOrden(e, 0, { tipo: 'fundar', region: 8 }))).toBe('region_lejana');
@@ -91,6 +95,7 @@ describe('validarOrden', () => {
     const e2 = partidaDos();
     e2.mapa = structuredClone(e2.mapa);
     e2.mapa.regiones[0]!.costera = false;
+    ciudad(e2, 0).poblacion = 3;
     expect(codigo(validarOrden(e2, 0, { tipo: 'fundar', region: 7 }))).toBe('region_lejana');
   });
 
@@ -104,7 +109,6 @@ describe('validarOrden', () => {
 
   it('con una Vista valida igual que con el Estado, y solo para vista.yo', () => {
     const e = partidaDos();
-    const v = vista(e, 0);
     const ordenes: Orden[] = [
       { tipo: 'crecer', ciudad: 1 },
       { tipo: 'crecer', ciudad: 7 },
@@ -114,7 +118,13 @@ describe('validarOrden', () => {
       { tipo: 'fundar', region: 8 },
       { tipo: 'asignar', ciudad: 0, tareas: [region(9)] },
     ];
-    for (const o of ordenes) expect(validarOrden(v, 0, o)).toEqual(validarOrden(e, 0, o));
-    expect(() => validarOrden(v, 1, { tipo: 'crecer', ciudad: 1 })).toThrow();
+    // Con la capital de 2 (sin_colonos) y de 3 pobladores (fundaciones validas).
+    for (const pob of [2, 3]) {
+      ciudad(e, 0).poblacion = pob;
+      const v = vista(e, 0);
+      for (const o of ordenes) expect(validarOrden(v, 0, o)).toEqual(validarOrden(e, 0, o));
+      for (const r of [2, 7]) expect(validarOrden(v, 0, { tipo: 'fundar', region: r })).toEqual(validarOrden(e, 0, { tipo: 'fundar', region: r }));
+    }
+    expect(() => validarOrden(vista(e, 0), 1, { tipo: 'crecer', ciudad: 1 })).toThrow();
   });
 });

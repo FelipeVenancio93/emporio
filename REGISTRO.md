@@ -40,6 +40,21 @@ Un agente Opus revisó el contrato antes de implementar. 11 hallazgos; qué se h
 4. Reglas de fundar: hasta 2 regiones de distancia por tierra, o por mar entre costas cercanas con recargo.
 5. Qué se ve de los rivales: moneda, prestigio, ciudades y edificios sí; depósito y tareas no.
 
+## Primera simulación (2026-12-16)
+
+3.300 partidas IA contra IA, 4 variantes sobre las mismas semillas, sin errores; determinismo verificado en 80 repeticiones. Corrida reproducida por el orquestador. Datos en `salida\sim_hito1.json`.
+
+| Hallazgo (medido) | Lectura | Qué se hace |
+|---|---|---|
+| El grano inicial decide la partida: con un solo grano de calidad 1 (32% de los imperios) se gana 6,7% de las veces; con suma 8, 75% | El grano es el único bien que todos necesitan siempre; repartirlo tan desparejo condena a un tercio | Probar: grano inicial acotado (suma de calidad entre 2 y 4) |
+| La primera fundación cae en la ronda 1 (mediana); 22,7% de los imperios nunca funda | Fundar es gratis de decidir y la tierra se reparte por sorteo de prioridad | Probar: fundar cuesta un colono de una ciudad con 3 o más pobladores |
+| Con grano simple (regla literal del GDD): 53% nunca funda, 28% nunca llega a Ciudad, prestigio medio 1,10 contra 2,46 | Confirma con datos la propuesta del grano doble | Mantener grano doble |
+| Rival que comercia contra rival que no: gana 48,4% contra 1,5% | Comerciar es obligatorio, como pide el pilar 1 | Nada |
+| Sin ventaja por asiento (0,267 / 0,237 / 0,259 / 0,237) | El orden de los imperios no pesa | Nada |
+| Cobre y lino no se compran nunca; madera, piedra, cobre y lino terminan cerca del piso; la moneda se acumula (mediana 305 en la ronda 24) | Esperable en el Hito 1: todavía no hay elaborados, rutas, mercenarios ni crédito | Volver a medir en el Hito 3. Si con elaborados sigue pasando, es un problema |
+| El prestigio máximo fue 9; el ganador promedia 4 | Esperable: en este hito solo puntúan las Ciudades | El ritmo real se mide desde el Hito 4 |
+| Vender 10 unidades de golpe para hundir un precio cuesta entre 14 y 20 monedas | Posible forma barata de molestar | Mirarlo cuando la IA sepa hacerlo (Hito 5) |
+
 ## Números iniciales que el GDD no fijaba
 
 Todos en `src/datos/reglas.ts`. Son valores de diseño, a reemplazar por medidos en el Hito 5: moneda y depósito de arranque, costos de fundar, construir y mejorar, precios base, sensibilidad y reversión del mercado, mazo de climas.

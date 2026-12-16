@@ -108,6 +108,8 @@ function copiarReglas(R: Reglas): Reglas {
       distanciaMar: R.fundar.distanciaMar,
       recargoPorMar: R.fundar.recargoPorMar,
       poblacionInicial: R.fundar.poblacionInicial,
+      poblacionMinima: R.fundar.poblacionMinima,
+      colonos: R.fundar.colonos,
     },
     edificios: {
       almacen: { costo: { ...R.edificios.almacen.costo }, trabajo: R.edificios.almacen.trabajo },

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { REGLAS } from '../src/datos/reglas.ts';
-import { precioEjecucion, resolverRonda } from '../src/nucleo/index.ts';
+import { crearPartida, precioEjecucion, resolverRonda, validarOrden, vista } from '../src/nucleo/index.ts';
+import { mapaGrilla } from './ayuda/mapas.ts';
+import { fijarClima } from './ayuda/escenarios.ts';
+import { editable } from './ayuda/util.ts';
 import type { Estado, Evento, Orden } from '../src/nucleo/tipos.ts';
 import { partidaDos } from './ayuda/escenarios.ts';
 import { ciudad, OBRA, planes, planesVacios, region } from './ayuda/util.ts';
@@ -285,8 +288,10 @@ describe('paso 4: obras y fundaciones', () => {
 
   it('fundar por tierra: paga, crea la colonia trabajando su region y reclama vecinas libres', () => {
     const e = partidaDos();
+    ciudad(e, 0).poblacion = 3; // poblacionMinima del origen
     const r = correr(e, [{ tipo: 'fundar', region: 2 }]);
-    expect(deTipo(r.eventos, 'fundacion')).toEqual([{ tipo: 'fundacion', imperio: 0, ciudad: 2, region: 2 }]);
+    expect(deTipo(r.eventos, 'fundacion')).toEqual([{ tipo: 'fundacion', imperio: 0, ciudad: 2, region: 2, origen: 0 }]);
+    expect(r.estado.ciudades[0]!.poblacion).toBe(2); // el origen pierde un colono
     expect(r.estado.ciudades[2]).toEqual({
       id: 2, imperio: 0, region: 2, nivel: 1, poblacion: 1, hambrientos: 0,
       territorio: [2, 7], tareas: [region(2)], edificios: [], obra: null,
@@ -303,6 +308,7 @@ describe('paso 4: obras y fundaciones', () => {
 
   it('fundar por mar cobra el recargo', () => {
     const e = partidaDos();
+    ciudad(e, 0).poblacion = 3;
     const r = correr(e, [{ tipo: 'fundar', region: 7 }]);
     expect(r.estado.ciudades[2]!.territorio).toEqual([7, 2, 6, 8]);
     expect(r.estado.imperios[0]!.moneda).toBe(50);
@@ -313,6 +319,8 @@ describe('paso 4: obras y fundaciones', () => {
     let ganoUno = 0;
     for (let s = 1; s <= 40; s++) {
       const e = partidaDos(s);
+      ciudad(e, 0).poblacion = 3;
+      ciudad(e, 1).poblacion = 3;
       const r = correr(e, [{ tipo: 'fundar', region: 2 }], [{ tipo: 'fundar', region: 2 }]);
       const f = deTipo(r.eventos, 'fundacion');
       expect(f).toHaveLength(1);
@@ -466,3 +474,141 @@ describe('paso 8: cierre', () => {
     expect(r.estado.ronda).toBe(REGLAS.rondasMax);
   });
 });
+
+describe('fundar con colonos', () => {
+  /**
+   * Un solo imperio en una grilla 2×5 (como mapaDos, sin rival):
+   *   0  1  2  3  4
+   *   5  6  7  8  9
+   * Capital A (id 0) en la region 0; ciudad B (id 1) agregada en `regionB`.
+   * Region 7: desde 0 solo por mar (447 unidades); desde 9 por tierra (2 saltos).
+   * Region 2: desde 0 y desde 4 por tierra (2 saltos).
+   */
+  function dosCiudades(regionB: number, pobA: number, pobB: number): Estado {
+    const e = fijarClima(editable(crearPartida({ semilla: 3, mapa: mapaGrilla({ filas: 2, columnas: 5, inicios: [0] }), reglas: REGLAS })));
+    e.imperios[0]!.moneda = 1000;
+    ciudad(e, 0).poblacion = pobA;
+    ciudad(e, 0).nivel = 2;
+    e.ciudades.push({ id: 1, imperio: 0, region: regionB, nivel: 2, poblacion: pobB, hambrientos: 0, territorio: [regionB], tareas: [], edificios: [], obra: null });
+    return e;
+  }
+  const fundar = (e: Estado, r: number) => resolverRonda(e, [{ ordenes: [{ tipo: 'fundar', region: r }] }]);
+
+  it('el origen pierde un poblador y la colonia nace con uno', () => {
+    const e = partidaDos();
+    ciudad(e, 0).poblacion = 3;
+    const r = correr(e, [{ tipo: 'fundar', region: 2 }]);
+    expect(r.estado.ciudades[0]!.poblacion).toBe(2);
+    expect(r.estado.ciudades[2]!.poblacion).toBe(1);
+    expect(deTipo(r.eventos, 'fundacion')[0]!.origen).toBe(0);
+  });
+
+  it('si al origen le sobran tareas, se recorta el final de la lista', () => {
+    const e = partidaDos();
+    ciudad(e, 0).poblacion = 3;
+    ciudad(e, 0).tareas = [region(0), region(1), region(5)];
+    const r = correr(e, [{ tipo: 'fundar', region: 2 }]);
+    expect(r.estado.ciudades[0]!.tareas).toEqual([region(0), region(1)]);
+    // La produccion de esta ronda ya ocurrio con las tres tareas.
+    expect(deTipo(r.eventos, 'produccion').map((p) => p.bien)).toEqual(['grano', 'madera', 'lino']);
+    // Con tareas que entran, no se tocan.
+    const e2 = partidaDos();
+    ciudad(e2, 0).poblacion = 3;
+    ciudad(e2, 0).tareas = [region(0), OBRA];
+    expect(correr(e2, [{ tipo: 'fundar', region: 2 }]).estado.ciudades[0]!.tareas).toEqual([region(0), OBRA]);
+  });
+
+  it('el origen conserva sus hambrientos acotados a la poblacion nueva', () => {
+    // hambrientos = min(hambrientos, poblacion) en el paso 4; el paso 5 los recalcula igual.
+    const e = partidaDos();
+    ciudad(e, 0).poblacion = 3;
+    ciudad(e, 0).hambrientos = 3;
+    e.imperios[0]!.deposito.grano = 2; // paga el costo y queda en 0: hay hambre
+    const r = correr(e, [{ tipo: 'fundar', region: 2 }]);
+    const c0 = r.estado.ciudades[0]!;
+    expect(c0.poblacion).toBe(2);
+    expect(c0.hambrientos).toBeLessThanOrEqual(c0.poblacion);
+    expect(r.estado.ciudades[2]!.hambrientos).toBeLessThanOrEqual(1);
+  });
+
+  it('sin_colonos cuando ninguna ciudad que alcanza llega a la poblacion minima', () => {
+    const e = partidaDos(); // capital de 2
+    const r = correr(e, [{ tipo: 'fundar', region: 2 }]);
+    expect(rechazos(r.eventos)).toEqual(['sin_colonos']);
+    expect(r.estado.ciudades).toHaveLength(2);
+    // B en 3 llega a 7 por tierra (3→2→7) pero tiene 2; A llega por mar y tiene 2: sin_colonos.
+    const e2 = dosCiudades(3, 2, 2);
+    expect(rechazos(fundar(e2, 7).eventos)).toEqual(['sin_colonos']);
+    // Una ciudad grande que NO alcanza no sirve de origen.
+    const e3 = mapaLejano();
+    expect(codigo3(e3)).toBe('sin_colonos');
+  });
+
+  it('elige primero por tierra aunque otra mas poblada llegue por mar, y no cobra recargo', () => {
+    const e = dosCiudades(9, 5, 3); // A (5) llega a 7 por mar; B (3) por tierra
+    const r = fundar(e, 7);
+    expect(deTipo(r.eventos, 'fundacion')[0]!.origen).toBe(1);
+    expect(r.estado.imperios[0]!.moneda).toBe(900);
+    expect(r.estado.ciudades[1]!.poblacion).toBe(2);
+    expect(r.estado.ciudades[0]!.poblacion).toBe(5);
+  });
+
+  it('si el unico origen con colonos llega por mar, cobra el recargo', () => {
+    const e = dosCiudades(9, 3, 2); // B llega por tierra pero tiene 2
+    const r = fundar(e, 7);
+    expect(deTipo(r.eventos, 'fundacion')[0]!.origen).toBe(0);
+    expect(r.estado.imperios[0]!.moneda).toBe(850);
+    expect(r.estado.ciudades[0]!.poblacion).toBe(2);
+  });
+
+  it('entre los que llegan igual, la mayor poblacion; despues el menor id', () => {
+    expect(deTipo(fundar(dosCiudades(4, 3, 4), 2).eventos, 'fundacion')[0]!.origen).toBe(1);
+    expect(deTipo(fundar(dosCiudades(4, 4, 3), 2).eventos, 'fundacion')[0]!.origen).toBe(0);
+    expect(deTipo(fundar(dosCiudades(4, 3, 3), 2).eventos, 'fundacion')[0]!.origen).toBe(0);
+  });
+
+  it('validarOrden con una Vista da lo mismo que con el Estado en todos estos casos', () => {
+    const casos: [Estado, number][] = [
+      [dosCiudades(9, 5, 3), 7], [dosCiudades(9, 3, 2), 7], [dosCiudades(3, 2, 2), 7],
+      [dosCiudades(4, 3, 4), 2], [dosCiudades(9, 2, 2), 2], [mapaLejano(), 5],
+    ];
+    for (const [e, r] of casos) {
+      for (const moneda of [1000, 120, 99]) {
+        e.imperios[0]!.moneda = moneda;
+        const o: Orden = { tipo: 'fundar', region: r };
+        expect(validarOrden(vista(e, 0), 0, o)).toEqual(validarOrden(e, 0, o));
+      }
+    }
+  });
+
+  it('con poblacionMinima 0 y colonos 0 se comporta como antes', () => {
+    const viejas = { ...REGLAS, fundar: { ...REGLAS.fundar, poblacionMinima: 0, colonos: 0 } };
+    const e = partidaDos();
+    e.reglas = viejas;
+    const r = correr(e, [{ tipo: 'fundar', region: 2 }]);
+    expect(rechazos(r.eventos)).toEqual([]);
+    expect(r.estado.ciudades[0]!.poblacion).toBe(2);
+    expect(r.estado.ciudades[2]).toMatchObject({ poblacion: 1, territorio: [2, 7], tareas: [region(2)] });
+    expect(r.estado.imperios[0]!.moneda).toBe(100);
+    const e2 = partidaDos();
+    e2.reglas = viejas;
+    const r2 = correr(e2, [{ tipo: 'fundar', region: 7 }]);
+    expect(r2.estado.imperios[0]!.moneda).toBe(50); // recargo por mar, como antes
+    expect(r2.estado.ciudades[0]!.poblacion).toBe(2);
+    // Si una ciudad llega por tierra, no hay recargo aunque otra llegue por mar.
+    const e3 = dosCiudades(9, 1, 1);
+    e3.reglas = viejas;
+    expect(fundar(e3, 7).estado.imperios[0]!.moneda).toBe(900);
+  });
+});
+
+/** Grilla 3×6 sin costa, capital de 2 en 0 y ciudad de 6 en 17: la region 2 solo la alcanza la capital. */
+function mapaLejano(): Estado {
+  const e = fijarClima(editable(crearPartida({ semilla: 3, mapa: mapaGrilla({ filas: 3, columnas: 6, inicios: [0], costera: () => false }), reglas: REGLAS })));
+  e.imperios[0]!.moneda = 1000;
+  e.ciudades.push({ id: 1, imperio: 0, region: 17, nivel: 2, poblacion: 6, hambrientos: 0, territorio: [17], tareas: [], edificios: [], obra: null });
+  return e;
+}
+function codigo3(e: Estado): string | null {
+  return validarOrden(e, 0, { tipo: 'fundar', region: 2 })?.codigo ?? null;
+}

@@ -110,6 +110,10 @@ export interface Reglas {
     /** Moneda extra si la fundación solo es posible por mar. */
     recargoPorMar: number;
     poblacionInicial: number;
+    /** Población mínima que tiene que tener la ciudad de origen (0 = sin requisito). */
+    poblacionMinima: number;
+    /** Pobladores que la ciudad de origen pierde al fundar: los colonos (0 = ninguno). */
+    colonos: number;
   };
   edificios: Record<Edificio, CostoObra>;
   /** Mejora HACIA ese nivel. Si falta, esa mejora no está disponible todavía. */
@@ -266,6 +270,7 @@ export type CodigoRechazo =
   | 'crecer_repetido'
   | 'region_ocupada'
   | 'region_lejana'
+  | 'sin_colonos'
   | 'cantidad_invalida';
 
 export interface Rechazo {
@@ -286,7 +291,8 @@ export type Evento =
   | { tipo: 'precio'; bien: Bien; antes: number; despues: number }
   | { tipo: 'obraIniciada'; imperio: ImperioId; ciudad: CiudadId; obra: Obra }
   | { tipo: 'obraTerminada'; imperio: ImperioId; ciudad: CiudadId; obra: Obra }
-  | { tipo: 'fundacion'; imperio: ImperioId; ciudad: CiudadId; region: RegionId }
+  /** origen: la ciudad de la que salieron los colonos. */
+  | { tipo: 'fundacion'; imperio: ImperioId; ciudad: CiudadId; region: RegionId; origen: CiudadId }
   | { tipo: 'consumo'; imperio: ImperioId; grano: number }
   | { tipo: 'hambre'; imperio: ImperioId; ciudad: CiudadId; pobladores: number }
   | { tipo: 'crecimiento'; imperio: ImperioId; ciudad: CiudadId }
