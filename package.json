@@ -8,7 +8,8 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "sim": "node src/sim/correr.ts"
+    "sim": "node src/sim/correr.ts",
+    "reporte": "node src/sim/reporte.ts"
   },
   "dependencies": {
     "d3-delaunay": "6.0.6"

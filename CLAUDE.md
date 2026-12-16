@@ -6,7 +6,14 @@ Juego de estrategia y construcción por turnos simultáneos, ambientado en el Me
 
 ## Estado
 - 2026-12-16: GDD v1.0 aprobado por Felipe (decisiones D1 a D25). Plan técnico en `PLAN_hitos.md`, pendiente de su aprobación.
-- Todavía no hay código.
+- 2026-12-16: Hito 1 terminado (economía sin pantalla, simulador, reporte), pendiente de aprobación de Felipe. Siete reglas propuestas esperan su OK: ver `CHANGELOG.md` y `REGISTRO.md`. El GDD no se actualiza hasta que las apruebe.
+
+## Comandos
+- `npx tsc --noEmit` · verificar tipos
+- `npx vitest run` · pruebas
+- `npm run sim` · simular las siete tandas (unos 30 segundos) → `salida\sim_hito1.json`
+- `npm run reporte` · armar `salida\reporte_hito1.html` desde esos datos
+- `node src/mapa/dibujar_debug.ts <semilla>` · dibujar un mapa en `salida\`
 
 ## Reglas de este proyecto
 - **Modelos:** Fable orquesta. Todo agente o subagente corre con un modelo inferior: Opus para trabajo con criterio, y modelos más chicos (Sonnet o Haiku) para tareas mecánicas. Pedido explícito de Felipe del 2026-12-16.

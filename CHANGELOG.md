@@ -1,0 +1,43 @@
+# Emporio — changelog
+
+## Hito 1 — La economía funciona (sin pantalla) · 2026-12-16
+
+Estado: terminado, pendiente de aprobación de Felipe.
+
+### Qué hay
+- **Base del proyecto:** TypeScript estricto, Vite, Vitest; Node ejecuta el código directo.
+- **Contrato del núcleo:** tipos, especificación paso a paso de la ronda y todos los números del juego dentro del estado de la partida.
+- **Núcleo de reglas:** población y alimentación, producción, clima con pronóstico, depósito con tope, mercado de precios con cupo y diferencial, ciudades, edificios de la Era I (almacén y mercado), mejora a Ciudad, fundación de colonias, prestigio por Ciudades, final de partida.
+- **Generador de mapas con semilla:** mar interior con islas, provincias irregulares, bienes agrupados por zonas, cuatro inicios costeros con territorios parejos y separados.
+- **Rivales:** una IA básica y una variante que no comercia (control).
+- **Simulador sin pantalla** con siete tandas comparables y reporte HTML generado desde los datos.
+
+### Evidencia (corrida reproducida por el orquestador)
+- Tipos sin errores; 96 pruebas automáticas pasan.
+- 6.300 partidas IA contra IA sin errores.
+- Determinismo: 140 de 140 repeticiones idénticas.
+- 0 violaciones de invariantes en 149.161 rondas.
+- Velocidad medida: unas 235 partidas por segundo; un mapa, unos 2 milisegundos.
+- Datos: `salida\sim_hito1.json`. Reporte: `salida\reporte_hito1.html`. Se regeneran con `npm run sim` y `npm run reporte`.
+
+### Reglas que cambian o completan el GDD (a aprobar)
+1. El grano rinde el doble que los demás bienes.
+2. Todos los imperios arrancan con una suma de calidad de grano entre 2 y 4.
+3. Fundar cuesta un colono de una ciudad con 3 o más pobladores.
+4. El precio de ejecución incluye la mitad del movimiento de precios de la ronda.
+5. Escala de moneda ×10.
+6. Alcance para fundar: 2 regiones por tierra, o por mar entre costas cercanas con recargo.
+7. De los rivales se ve moneda, prestigio, ciudades y edificios; no el depósito ni las tareas.
+
+### Problemas conocidos
+- Arrancar con poco grano (suma 2) da 16,1% de victorias contra 32,3% con suma 4. Mejoró mucho, no está parejo.
+- El 20,8% de los imperios nunca funda: con 44 regiones no hay tierra para todos.
+- El 23% de las colonias nace con una sola región para trabajar; ahí se concentra el 84% de los pobladores sin tarea.
+- La carrera por la tierra no desapareció: pasó de la ronda 1 a las rondas 4 y 5.
+- Cobre y lino no tienen uso todavía; la moneda se acumula. Esperable hasta el Hito 3.
+- Nadie llega a la meta de 10 de prestigio (el ganador promedia 3,52). Esperable hasta el Hito 4.
+- El generador de mapas es determinista dentro de un mismo motor de JavaScript; falta verificar que dé el mismo mapa en el navegador del celular.
+- Los rivales juegan todos con la misma receta (primero Ciudad, después colonos); los números de fundación dependen de eso.
+
+### Fuera de este hito
+Pantalla, tratos, rutas, elaborados, eras II y III, piratas, mercenarios, crédito, objetivos secretos.

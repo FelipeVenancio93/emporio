@@ -55,6 +55,19 @@ Un agente Opus revisó el contrato antes de implementar. 11 hallazgos; qué se h
 | El prestigio máximo fue 9; el ganador promedia 4 | Esperable: en este hito solo puntúan las Ciudades | El ritmo real se mide desde el Hito 4 |
 | Vender 10 unidades de golpe para hundir un precio cuesta entre 14 y 20 monedas | Posible forma barata de molestar | Mirarlo cuando la IA sepa hacerlo (Hito 5) |
 
+## Segunda simulación: los dos arreglos, medidos (2026-12-16)
+
+6.300 partidas, 7 variantes sobre las mismas semillas. La variante `anterior` reproduce exactamente la primera corrida (prestigio 2,46; ganador 4,01), así que la IA no cambió su juego con las reglas viejas.
+
+| Pregunta | Medido | Conclusión |
+|---|---|---|
+| ¿Acotar el grano inicial empareja? | Victoria según grano inicial: de 2,4%–72,3% (desparejo) a 16,1%–32,3% (acotado) | Sí, mucho, pero no del todo. Revisar en el Hito 5, cuando los otros bienes tengan demanda |
+| ¿Acotar el grano mata el comercio de grano? | Se siguen comprando 2,2 a 2,8 de grano por ronda; el precio llega a 59 | No |
+| ¿El colono frena la expansión? | Ciudades por imperio 2,51 con y sin colono; fundaciones por partida 6,03 contra 6,04 | No: la corre de la ronda 1 a la 5 |
+| ¿El colono termina la carrera por la tierra? | Choques por la misma región: 0,41 por partida contra 0,85 | La reduce a la mitad y la mueve a las rondas 4 y 5 |
+| ¿El colono perjudica al pobre en grano? | Con grano desparejo, la suma 1 gana 2,4% con colono contra 6,7% sin colono | Sí: otra razón para acotar el grano |
+| ¿Por qué hay gente sin tarea? | 84% de los ociosos está en colonias; 23% de las colonias tiene una sola región | Las colonias nacen con territorios chicos. Revisar la regla de territorio en el Hito 2 o 3 |
+
 ## Números iniciales que el GDD no fijaba
 
 Todos en `src/datos/reglas.ts`. Son valores de diseño, a reemplazar por medidos en el Hito 5: moneda y depósito de arranque, costos de fundar, construir y mejorar, precios base, sensibilidad y reversión del mercado, mazo de climas.
