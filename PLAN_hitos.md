@@ -1,6 +1,6 @@
 # Emporio — plan técnico por hitos
 
-**Versión 1 · 2026-12-16 · Estado: pendiente de aprobación de Felipe.**
+**Versión 1 · 2026-12-16 · Estado: aprobado por Felipe el 2026-12-16. Hito 1 cerrado.**
 Responde al `GDD_emporio.md` v1.0. Si hay contradicción, manda el GDD.
 
 ---

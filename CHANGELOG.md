@@ -2,7 +2,7 @@
 
 ## Hito 1 — La economía funciona (sin pantalla) · 2026-12-16
 
-Estado: terminado, pendiente de aprobación de Felipe.
+Estado: cerrado. Felipe aprobó las siete reglas el 2026-12-16; están en el GDD v1.1 (D26 a D32). Tag `hito-1`.
 
 ### Qué hay
 - **Base del proyecto:** TypeScript estricto, Vite, Vitest; Node ejecuta el código directo.
@@ -20,7 +20,7 @@ Estado: terminado, pendiente de aprobación de Felipe.
 - Velocidad medida: unas 235 partidas por segundo; un mapa, unos 2 milisegundos.
 - Datos: `salida\sim_hito1.json`. Reporte: `salida\reporte_hito1.html`. Se regeneran con `npm run sim` y `npm run reporte`.
 
-### Reglas que cambian o completan el GDD (a aprobar)
+### Reglas que cambian o completan el GDD (aprobadas, D26 a D32)
 1. El grano rinde el doble que los demás bienes.
 2. Todos los imperios arrancan con una suma de calidad de grano entre 2 y 4.
 3. Fundar cuesta un colono de una ciudad con 3 o más pobladores.

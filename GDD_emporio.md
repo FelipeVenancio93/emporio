@@ -1,6 +1,6 @@
 # GDD — Emporio
 
-**Versión 1.0 · 2026-12-16 · Estado: APROBADO por Felipe el 2026-12-16. Pendiente: aprobación del plan técnico (`PLAN_hitos.md`).**
+**Versión 1.1 · 2026-12-16 · Estado: APROBADO por Felipe. La v1.1 suma las siete reglas del Hito 1 (D26 a D32), aprobadas el 2026-12-16 con datos de simulación.**
 
 Este documento prevalece sobre todo lo demás. Una vez aprobado, no se abren preguntas creativas nuevas sin autorización de Felipe.
 
@@ -64,6 +64,18 @@ Un juego de estrategia y construcción por turnos simultáneos, ambientado en el
 | D24 | Tutorial | Primera partida guiada |
 | D25 | Nombre | Emporio |
 
+### Ajustes del Hito 1 (aprobados con datos de simulación)
+
+| # | Tema | Decisión | Dato que la respalda (1.000 partidas por tanda) |
+|---|---|---|---|
+| D26 | Grano | El grano rinde el doble que los demás bienes | Con rinde simple, 66,2% de los imperios nunca funda y 18,3% pasa hambre al final; con doble, 20,8% y 3,5% |
+| D27 | Grano inicial | Todos arrancan con una suma de calidad de grano entre 2 y 4 | Victorias según grano inicial: de 2,4%–72,3% (desparejo) a 16,1%–32,3% |
+| D28 | Colono | Fundar cuesta un colono de una ciudad con 3 o más pobladores | La primera fundación pasa de la ronda 1 a la 5; ciudades por imperio sin cambio (2,51) |
+| D29 | Precio | Las órdenes se ejecutan al precio de apertura corrido la mitad del movimiento de la ronda | Comprar y revender pierde plata en todos los casos probados |
+| D30 | Moneda | Todo en enteros, escala ×10 (el grano vale 30) | Con números chicos el redondeo llevaba el diferencial del 10% al 33% |
+| D31 | Alcance | Se funda hasta a 2 regiones por tierra, o por mar entre costas cercanas con recargo | Regla con la que se simuló todo |
+| D32 | Visibilidad | De los rivales se ve moneda, prestigio, ciudades y edificios; no el depósito ni las tareas | — |
+
 **Nota a D13.** La recomendación era un rasgo por imperio. Al ser todos iguales, la identidad y la rejugabilidad salen del mapa generado, el clima, el objetivo secreto y la personalidad de cada IA. El balance es más simple y más justo, pero cada partida depende más de qué te tocó de vecino. El diseño no bloquea sumar rasgos más adelante.
 
 **Nota a D16.** La recomendación eran las repúblicas mercantes medievales, por los bancos. En el Mediterráneo antiguo el crédito se adapta: presta el templo y hay préstamo marítimo. Consecuencia: la vía del Financista pide más cuidado al escribir los textos para que no suene anacrónica. A cambio, el juego es más marítimo, más luminoso y con una identidad visual muy marcada.
@@ -101,7 +113,7 @@ La asignación de pobladores **persiste** de una ronda a la otra: solo tocás lo
 - Una ciudad trabaja su región y las adyacentes. Dos ciudades no comparten región.
 - Las regiones costeras habilitan puerto. En los bordes del mapa hay **emporios neutrales** (puertos francos lejanos) que sirven como punta de ruta.
 - Hay 3 o 4 **guaridas** neutrales: de piratas en el mar y de bandidos en tierra.
-- **Posiciones iniciales:** cada imperio arranca con abundancia de 2 de los 5 básicos, siempre con al menos una región de grano de calidad 1 (subsistencia), y sin acceso a por lo menos 2 bienes.
+- **Posiciones iniciales:** cada imperio arranca en la costa, con un territorio de 5 o 6 regiones, abundancia de 2 de los 5 básicos y sin acceso a por lo menos 2 bienes. **Todos arrancan con grano parecido** (suma de calidad de sus regiones de grano entre 2 y 4): la diferencia entre imperios está en los otros cuatro bienes (D27). Las capitales están separadas y sus territorios no se tocan.
 
 ---
 
@@ -135,7 +147,7 @@ La asignación de pobladores **persiste** de una ronda a la otra: solo tocás lo
 
 | Tarea | Efecto |
 |---|---|
-| Trabajar una región | Produce la calidad de la región, modificada por el clima |
+| Trabajar una región | Produce la calidad de la región, modificada por el clima. **El grano rinde el doble** (D26). Cada región admite un solo poblador |
 | Taller | Convierte la receta en 1 elaborado por ronda |
 | Obra | Aporta 1 de trabajo a una construcción |
 | Navegante o caravanero | Mantiene activa una ruta |
@@ -146,6 +158,12 @@ La asignación de pobladores **persiste** de una ronda a la otra: solo tocás lo
 ## 7. Ciudades, edificios y eras
 
 **Niveles de ciudad:** Colonia → Ciudad → Metrópoli. Espacios para edificios: 2 / 4 / 6.
+
+**Fundar una colonia (D28, D31).**
+- Cuesta bienes, moneda y **un colono**: sale de una ciudad propia con 3 o más pobladores, que se queda con uno menos. La colonia nace con 1 poblador, trabajando su propia región.
+- Alcance: hasta 2 regiones de distancia por tierra desde esa ciudad, o por mar entre dos costas cercanas pagando un recargo.
+- La región tiene que estar libre. El territorio de la colonia es su región más las vecinas que nadie haya reclamado, y queda fijo.
+- Si dos imperios quieren la misma región en la misma ronda, la prioridad se sortea.
 
 | Era | Edificio | Efecto |
 |---|---|---|
@@ -177,9 +195,10 @@ La asignación de pobladores **persiste** de una ronda a la otra: solo tocás lo
 ## 9. Comercio
 
 ### Mercado central
-- Cada bien tiene un precio. Todas las órdenes de la ronda se ejecutan **al precio de apertura**; después el precio se mueve según el neto comprado o vendido entre todos, y además tiende a volver de a poco a su precio base.
+- Cada bien tiene un precio. Moneda y precios son siempre enteros, en escala ×10: el grano vale 30 de base (D30).
+- Todas las órdenes de la ronda se ejecutan al **precio de apertura corrido la mitad de lo que mueven las órdenes de todos en esa ronda** (D29): el que mueve el precio lo paga. Al ordenar se ve un precio estimado. Después el precio se mueve según el neto comprado o vendido entre todos, y además tiende a volver de a poco a su precio base.
 - Hay un **diferencial** entre compra y venta (10% inicial). Por eso el trato directo conviene más que el mercado.
-- **Cupo:** cada imperio opera una cantidad limitada de unidades por ronda (4 inicial; +2 por cada Mercado). Nadie puede vaciar el mercado en una ronda.
+- **Cupo:** cada imperio opera una cantidad limitada de unidades por ronda (4 inicial; +2 por cada Mercado; tope 10). Nadie puede vaciar el mercado en una ronda.
 
 ### Tratos directos
 - Bienes por bienes, bienes por moneda, o permiso de ruta a cambio de algo.
@@ -188,6 +207,9 @@ La asignación de pobladores **persiste** de una ronda a la otra: solo tocás lo
 
 ### Confianza
 Un valor por cada par de imperios. Sube al cumplir tratos y sostener rutas; baja si bloqueás, si te descubren pagando piratas o si rompés una ruta. Es la diplomacia del juego: una herramienta, no una fuente de puntos.
+
+### Qué se ve de los rivales (D32)
+Se ve su moneda, su prestigio, sus ciudades (nivel, población, territorio) y sus edificios. No se ve su depósito ni a qué se dedica su gente: qué les sobra y qué les falta se deduce mirando su territorio.
 
 ---
 
@@ -224,7 +246,7 @@ Un valor por cada par de imperios. Sube al cumplir tratos y sostener rutas; baja
 - El templo presta hasta un límite que crece con el tamaño del imperio.
 - La **tasa por ronda** arranca en 5% y sube cuanto más cerca estás del límite, hasta 15%.
 - Los intereses se cobran solos cada ronda. Si no alcanza la moneda, se suman a la deuda y baja la confianza.
-- Al final, la deuda impaga **resta 1 de prestigio cada 15 monedas**.
+- Al final, la deuda impaga **resta 1 de prestigio cada 150 monedas**.
 
 ---
 
@@ -239,19 +261,19 @@ Meta: **10 puntos.** Intención de diseño: ninguna vía alcanza sola (cada una 
 | | Maravilla | 3 |
 | **Mercader** | Título *Gran Ruta*: la red de rutas que conecta más ciudades (mínimo 4) | 2, se puede robar |
 | | Ruta activa con cada imperio rival | 1 por rival (máximo 3) |
-| **Financista** | Título *Banquero*: más moneda neta de deuda (mínimo 30) | 2, se puede robar |
+| **Financista** | Título *Banquero*: más moneda neta de deuda (mínimo 300) | 2, se puede robar |
 | | Monopolio: mayor productor de un elaborado (mínimo 3 por ronda) | 1 por bien (máximo 3) |
 | **Protector** | Título *Protector*: mayor fuerza militar (mínimo 3 bandas) | 2, se puede robar |
 | | Guarida pacificada | 1 por guarida |
 | Común | Objetivo secreto cumplido | 2 |
-| | Deuda impaga al final | −1 cada 15 monedas |
+| | Deuda impaga al final | −1 cada 150 monedas |
 
 **Tensión buscada:** el Protector que pacifica guaridas gana puntos, pero le quita a todos el freno contra el líder. Los puntos del Mercader dependen de rutas que los rivales pueden asaltar o cerrar.
 
 ### Objetivos secretos
 Mazo de unos 10. Cada imperio recibe 2 al empezar y se queda con 1. Ejemplos:
 - Tener 3 ciudades con puerto.
-- Terminar una ronda con 40 monedas y sin deuda.
+- Terminar una ronda con 400 monedas y sin deuda.
 - Sostener rutas con los 3 rivales durante 4 rondas seguidas.
 - Ser el mayor productor de grano durante 5 rondas.
 - Llegar a Era III sin haber contratado piratas nunca.
@@ -344,7 +366,8 @@ De arriba hacia abajo:
 
 ## 19. Pendiente
 
-- Aprobación del plan técnico por hitos (`PLAN_hitos.md`).
+- Hito 5 (balance): el que arranca con menos grano todavía gana la mitad de veces que el que arranca con más (16,1% contra 32,3%). Volver a medir cuando los otros bienes tengan demanda.
+- Hitos 2 y 3: uno de cada cinco imperios nunca funda y el 23% de las colonias nace con una sola región para trabajar. Revisar cantidad de regiones y regla de territorio de las colonias.
 - Prueba de legibilidad del mapa en celular (define cuántas regiones entran).
 - Hito de arte: tipografía, íconos, animación, sonido y música.
 - Verificación histórica de los nombres de época.

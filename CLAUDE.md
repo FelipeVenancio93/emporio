@@ -5,8 +5,8 @@ Juego de estrategia y construcción por turnos simultáneos, ambientado en el Me
 **El `GDD_emporio.md` prevalece sobre todo lo demás.** Una vez aprobado por Felipe, no se abren preguntas creativas nuevas sin su autorización.
 
 ## Estado
-- 2026-12-16: GDD v1.0 aprobado por Felipe (decisiones D1 a D25). Plan técnico en `PLAN_hitos.md`, pendiente de su aprobación.
-- 2026-12-16: Hito 1 terminado (economía sin pantalla, simulador, reporte), pendiente de aprobación de Felipe. Siete reglas propuestas esperan su OK: ver `CHANGELOG.md` y `REGISTRO.md`. El GDD no se actualiza hasta que las apruebe.
+- 2026-12-16: GDD v1.0 aprobado por Felipe (decisiones D1 a D25). Plan técnico en `PLAN_hitos.md`, aprobado.
+- 2026-12-16: Hito 1 cerrado (economía sin pantalla, simulador, reporte), tag `hito-1`. Felipe aprobó siete reglas nuevas: GDD v1.1, decisiones D26 a D32. Sigue el Hito 2 (se juega en el celular): antes de programar, preguntarle dónde se aloja para abrirlo desde el teléfono.
 
 ## Comandos
 - `npx tsc --noEmit` · verificar tipos

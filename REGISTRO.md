@@ -33,7 +33,8 @@ Un agente Opus revisó el contrato antes de implementar. 11 hallazgos; qué se h
 | 10 | `Plan` y `asignar` se rompían en hitos 3 y 4 | `Plan` es un objeto; tareas con discriminante; rechazos con código |
 | 11 | El Hito 1 no ejercita el final por meta | Las reglas viajan en el estado: el simulador puede correr con una meta de prueba |
 
-### Para aprobar con Felipe al cierre del Hito 1
+### Aprobado por Felipe al cierre del Hito 1 (2026-12-16)
+Las siete reglas quedaron aprobadas tal como se propusieron, de a una y con opciones. Están en el GDD v1.1 como D26 a D32. A las cinco de abajo se suman el colono (D28) y el grano inicial acotado (D27), que salieron de la primera simulación.
 1. El grano rinde doble.
 2. El precio de ejecución incluye la mitad del movimiento de la ronda (no se sabe el precio exacto al ordenar; se muestra un estimado).
 3. Escala de moneda ×10.

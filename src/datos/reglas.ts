@@ -29,8 +29,7 @@ export const REGLAS: Reglas = {
   /**
    * El grano rinde doble. Motivo: con rinde = calidad y 1 de grano por poblador, una región
    * de grano de calidad 1 alimenta solo a quien la trabaja y el arranque queda trabado
-   * (ver REGISTRO.md, crítica del contrato). PROPUESTO: pendiente de aprobación de Felipe
-   * con los datos de simulación.
+   * (ver REGISTRO.md, crítica del contrato). Aprobado por Felipe el 2026-12-16 (GDD D26).
    */
   rindeFactor: { grano: 2, madera: 1, piedra: 1, cobre: 1, lino: 1 },
   granoPorPoblador: 1,
@@ -47,7 +46,7 @@ export const REGLAS: Reglas = {
      * Fundar cuesta un colono: sale de una ciudad propia con 3 o más pobladores.
      * Motivo: con las reglas anteriores la primera fundación caía en la ronda 1 (mediana,
      * 1.000 partidas) y la tierra libre se repartía por sorteo antes de que nadie decidiera
-     * nada. PROPUESTO: pendiente de aprobación de Felipe con los datos de simulación.
+     * nada. Aprobado por Felipe el 2026-12-16 (GDD D28).
      */
     poblacionMinima: 3,
     colonos: 1,
@@ -115,7 +114,7 @@ export const MAPA = {
    * Suma de calidad de las regiones de grano en el territorio de cada inicio.
    * Motivo: con "al menos una región de grano" el 32% de los imperios arrancaba con un solo
    * grano de calidad 1 y ganaba el 6,7% de las veces; los que sumaban 8 ganaban el 75%
-   * (1.000 partidas). PROPUESTO: pendiente de aprobación de Felipe.
+   * (1.000 partidas). Aprobado por Felipe el 2026-12-16 (GDD D27).
    */
   granoInicial: { min: 2, max: 4 },
 } as const;
