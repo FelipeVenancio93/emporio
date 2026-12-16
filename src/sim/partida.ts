@@ -24,13 +24,9 @@ import type { Decisor, Estado, Evento, Mapa, Plan, Reglas } from '../nucleo/inde
 import { medirRonda } from './metricas.ts';
 import type { MetricasPartida, MetricasRonda } from './metricas.ts';
 import type { OpcionesMapa } from '../mapa/generar.ts';
+import { semillaDecisor } from '../ia/semilla.ts';
 
-export function semillaDecisor(semilla: number, imperio: number, ronda: number): number {
-  let h = semilla >>> 0;
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) ^ Math.imul(imperio + 1, 0x9e3779b1);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) ^ Math.imul(ronda, 0x27d4eb2f);
-  return (h ^ (h >>> 16)) >>> 0;
-}
+export { semillaDecisor };
 
 export interface OpcionesPartida {
   semilla: number;
