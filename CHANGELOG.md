@@ -41,3 +41,31 @@ Estado: cerrado. Felipe aprobó las siete reglas el 2026-12-16; están en el GDD
 
 ### Fuera de este hito
 Pantalla, tratos, rutas, elaborados, eras II y III, piratas, mercenarios, crédito, objetivos secretos.
+
+## Hito 2 — Se juega en el celular · en prueba desde el 2026-12-16
+
+Estado: construido y probado en la PC a tamaño de celular. Falta la prueba en el celular de Felipe (fluidez, gestos con los dedos y cantidad de regiones), que es lo que cierra el hito.
+
+### Qué hay
+- **Pantalla de juego en vertical:** barra de tiempo con clima y pronóstico, carrera de prestigio, mapa, depósito con lo que va a quedar al cierre, terminar ronda y las secciones Mapa, Mercado e Imperio.
+- **Mapa en SVG** con costas de aspecto natural, se mueve con un dedo y hace zoom con dos. Cada región muestra su bien (color e ícono) y su calidad.
+- **Todo lo del Hito 1 se puede jugar:** asignar pobladores, construir, mejorar a Ciudad, crecer, fundar colonias, comprar y vender.
+- **Consecuencias antes de decidir:** el núcleo responde qué pasaría con el plan cargado (`prever`), y la pantalla lo muestra en el depósito, en cada acción y en los avisos antes de cerrar la ronda.
+- **Resumen de ronda** con el precio real de cada operación contra el estimado, y pantalla final con posiciones.
+- **Guardado automático** en el navegador; cada orden cargada se puede deshacer.
+- **Pruebas** en la pantalla de inicio: tamaño del mapa (30, 38, 44 o 50 regiones) y medidor de fluidez.
+- **Capa de sesión** (una persona contra tres rivales) y **geometría de dibujo del mapa**, las dos sin pantalla y con pruebas.
+
+### Evidencia
+- Tipos sin errores; 155 pruebas automáticas pasan; build de 60 kB comprimido (corrido por el orquestador).
+- La simulación del Hito 1 da idéntica después de los cambios al núcleo (7 variantes comparadas).
+- Una ronda completa jugada por el orquestador a 375 px de ancho, sin errores en consola.
+- Reportado por el agente de interfaz, no repetido: dos partidas cortas enteras con toques simulados (construir, mejorar, fundar y comerciar), cada ronda resuelta en 2 ms o menos; el build funciona servido desde una subcarpeta; fluidez de 60 cuadros por segundo en la PC.
+
+### Problemas conocidos
+- Nada está probado en un celular real: fluidez, pellizco con dedos y comportamiento en iPhone.
+- En la región más chica medida entra un marcador de unos 26 px sin zoom; la regla de toque cómodo es 44 px.
+- El mapa de fundación (qué puedo pagar hoy) y la ficha de la región (qué se cumpliría al cierre) pueden no coincidir; la ficha lo explica en palabras.
+- "Fundar dos veces desde la misma ciudad" está cubierto por una prueba sin pantalla, no por toques.
+- Identidad de los imperios, nombres de ciudades, íconos y animación de cierre son provisorios (Hito 6).
+- Sin tutorial (Hito 7) y sin pestaña de Tratos (Hito 3).
