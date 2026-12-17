@@ -164,7 +164,8 @@ if (esPrincipal) {
   writeFileSync(ruta, svg, 'utf8');
   console.log(`${ruta}  (${d.mapa.regiones.length} regiones, ${d.intentos} intento/s, mapa ${ms.toFixed(1)} ms, svg ${msDibujo.toFixed(1)} ms)`);
   if (png) {
-    const render = 'C:/Users/Felipe Venancio/Claude/_compartido/render/render_png.js';
+    // El render compartido vive fuera del repo; se puede indicar con RENDER_PNG.
+    const render = process.env['RENDER_PNG'] ?? fileURLToPath(new URL('../../../../_compartido/render/render_png.js', import.meta.url));
     execFileSync('node', [render, ruta, carpeta + base + '.png', String(d.mapa.ancho / 2), String(d.mapa.alto / 2)], { stdio: 'inherit' });
   }
 }
