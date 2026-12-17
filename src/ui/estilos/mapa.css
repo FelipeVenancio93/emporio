@@ -44,19 +44,27 @@
   transform: scale(var(--inv));
 }
 
-/* Territorio: banda del color del imperio por dentro del borde, con un filo oscuro. */
-.terr-casco {
+/*
+ * Territorio (recortado por dentro de la zona del imperio, así se ve la mitad de cada trazo):
+ * filo de tinta 1,5 px · banda del color 4 px · filo de tinta 1,5 px, de afuera hacia adentro.
+ */
+.terr-filo {
   fill: none;
-  stroke: var(--negro);
-  stroke-opacity: 0.7;
-  stroke-width: calc(11px * var(--inv));
+  stroke-width: calc(14px * var(--inv));
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .terr-banda {
   fill: none;
-  stroke-width: calc(8px * var(--inv));
+  stroke-width: calc(11px * var(--inv));
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.terr-filo-borde {
+  fill: none;
+  stroke-width: calc(3px * var(--inv));
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -94,6 +102,15 @@
   stroke-opacity: 0.8;
   stroke-width: calc(1.5px * var(--inv));
   stroke-dasharray: calc(3px * var(--inv)) calc(4px * var(--inv));
+}
+
+/* Territorio que tendría la colonia de la región seleccionada. */
+.fundar-territorio {
+  fill: var(--blanco-roto);
+  fill-opacity: 0.35;
+  stroke: var(--negro);
+  stroke-width: calc(3px * var(--inv));
+  stroke-linejoin: round;
 }
 
 .rinde {
@@ -181,4 +198,54 @@
   border: 1.5px solid var(--crema-texto-suave);
   background: transparent;
   font-size: var(--letra-chica);
+}
+
+/* Cierre de ronda: lo producido sube y se desvanece; lo nuevo late una vez. */
+.cierre-sube {
+  animation: cierre-sube 1.3s ease-out both;
+}
+
+.cierre-texto {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cierre-anillo {
+  fill: none;
+  stroke: var(--blanco-roto);
+  stroke-width: 4;
+  animation: cierre-late 1.3s ease-out both;
+}
+
+@keyframes cierre-sube {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes cierre-late {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
 }

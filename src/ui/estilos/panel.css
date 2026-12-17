@@ -19,6 +19,10 @@
   --icono-fondo: var(--crema);
 }
 
+.panel.alto {
+  height: 74%;
+}
+
 .panel.abierto {
   transform: none;
   visibility: visible;
@@ -459,4 +463,249 @@
 
 .panel .semilla {
   color: var(--oscuro-suave);
+}
+
+/* ---------- Fase B: tarjetas de acción (construir, crecer, fundar) ---------- */
+
+.botones-dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.botones-dos .boton {
+  min-height: 52px;
+  font-size: var(--letra-chica);
+  gap: 6px;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radio);
+  background: var(--blanco-roto);
+  border: 1.5px solid var(--crema-2);
+}
+
+.tarjeta.cargada {
+  border: 2px solid var(--negro);
+}
+
+.tarjeta-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tarjeta-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 750;
+  font-size: 16px;
+}
+
+.sello {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--negro);
+  color: var(--crema);
+  font-size: var(--letra-minima);
+  font-weight: 700;
+}
+
+.tarjeta-texto {
+  font-size: var(--letra-chica);
+  line-height: 1.35;
+}
+
+.tarjeta-estado {
+  font-size: var(--letra-chica);
+  font-weight: 650;
+}
+
+.motivo-no {
+  font-size: var(--letra-chica);
+  color: var(--alerta);
+  font-weight: 650;
+}
+
+.costo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: var(--letra-chica);
+  font-weight: 650;
+}
+
+.costo-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.chapa-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(23, 17, 12, 0.35);
+}
+
+.chapa-mini.moneda {
+  background: var(--negro);
+  color: var(--crema);
+  --icono-fondo: var(--negro);
+}
+
+/* Obra: avance y gente */
+
+.obra-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.barra-avance {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--crema-2);
+}
+
+.barra-hecho {
+  background: var(--negro);
+}
+
+.barra-ronda {
+  background: var(--terracota);
+}
+
+.obra-texto {
+  font-size: var(--letra-chica);
+}
+
+.fila-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fila-control > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--letra-chica);
+  font-weight: 650;
+}
+
+/* ---------- Mercado ---------- */
+
+.mercado-cabeza {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-radius: var(--radio-chico);
+  background: var(--negro);
+  color: var(--crema);
+  font-size: var(--letra-chica);
+  --icono-fondo: var(--negro);
+}
+
+.mercado-cabeza span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lista-mercado {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fila-mercado {
+  padding: 6px 8px;
+  border-radius: var(--radio-chico);
+  background: var(--blanco-roto);
+}
+
+.fila-mercado.con-orden {
+  box-shadow: inset 0 0 0 2px var(--negro);
+}
+
+.fila-mercado-arriba {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.mercado-bien {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mercado-precio {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--letra-chica);
+  font-variant-numeric: tabular-nums;
+}
+
+.mercado-tengo {
+  font-size: var(--letra-chica);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fila-mercado .control-cantidad {
+  gap: 4px;
+}
+
+.cantidad.compra {
+  color: var(--monte);
+}
+
+.cantidad.venta {
+  color: var(--alerta);
+}
+
+.fila-mercado-abajo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding-top: 6px;
+  font-size: var(--letra-chica);
+}
+
+.fila-mercado-abajo p {
+  flex: 1 1 60%;
+}
+
+/* ---------- Clima ---------- */
+
+.lista-climas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--letra-chica);
+}
+
+.lista-climas li {
+  line-height: 1.35;
 }

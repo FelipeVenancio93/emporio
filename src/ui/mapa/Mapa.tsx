@@ -9,7 +9,7 @@ import type { DibujoMapa } from '../../mapa/dibujo.ts';
 import type { Mapa } from '../../nucleo/index.ts';
 import { ciudadAsignando, ciudadEnRegion, idPartida, seleccion, tocarMapa, vista } from '../almacen.ts';
 import { Camara } from './camara.ts';
-import { CapaAsignar, CapaBienes, CapaCiudades, CapaFija, CapaFundar, CapaPobladores, CapaSeleccion, CapaTerritorios } from './capas.tsx';
+import { CapaAsignar, CapaBienes, CapaCierre, CapaCiudades, CapaFija, CapaFundar, CapaPobladores, CapaSeleccion, CapaTerritorios } from './capas.tsx';
 import { indiceToque, RADIO_CIUDAD_PX, regionTocada } from './toque.ts';
 import type { IndiceToque } from './toque.ts';
 
@@ -119,6 +119,7 @@ export function MapaJuego() {
             <CapaAsignar dibujo={datos.dibujo} />
             <CapaPobladores dibujo={datos.dibujo} />
             <CapaCiudades dibujo={datos.dibujo} />
+            <CapaCierre dibujo={datos.dibujo} />
           </g>
         </svg>
       </div>

@@ -99,18 +99,23 @@ export function nombreObra(o: Obra): string {
   return o.tipo === 'edificio' ? NOMBRE_EDIFICIO[o.edificio] : 'Mejora de nivel';
 }
 
+/** "el almacén", "el mercado", "la mejora de nivel" (para frases). */
+export function laObra(o: Obra): string {
+  return o.tipo === 'edificio' ? `el ${NOMBRE_EDIFICIO[o.edificio].toLowerCase()}` : 'la mejora de nivel';
+}
+
 // ---------- Órdenes ----------
 
 export function textoAccion(v: Vista, a: AccionBorrador): string {
   switch (a.tipo) {
     case 'construir':
-      return `${NOMBRE_EDIFICIO[a.edificio]} en ${nombreCiudadPorId(v, a.ciudad)}`;
+      return `Construir ${NOMBRE_EDIFICIO[a.edificio].toLowerCase()} en ${nombreCiudadPorId(v, a.ciudad)}`;
     case 'mejorar':
       return `Mejorar ${nombreCiudadPorId(v, a.ciudad)}`;
     case 'crecer':
       return `Crecer ${nombreCiudadPorId(v, a.ciudad)}`;
     case 'fundar':
-      return `Fundar en ${nombreBien(v.mapa.regiones[a.region]?.bien ?? 'grano').toLowerCase()} (región ${a.region + 1})`;
+      return `Fundar una colonia en una región de ${nombreBien(v.mapa.regiones[a.region]?.bien ?? 'grano').toLowerCase()}`;
   }
 }
 
@@ -194,7 +199,7 @@ export const T = {
   revisar: 'Revisar',
   terminarIgual: 'Terminar igual',
   antesDeTerminar: 'Antes de terminar la ronda',
-  resolviendo: 'Se resuelve la ronda…',
+  resolviendo: 'Se resuelve la ronda… (tocá para saltear)',
   tocaParaSeguir: 'Tocá para seguir',
   meta: (n: number) => `Meta ${n}`,
   sinGuardado: 'No hay partida guardada.',

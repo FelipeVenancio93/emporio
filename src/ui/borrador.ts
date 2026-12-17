@@ -6,7 +6,7 @@
  * y de validarOrden() del núcleo. Lo único propio es el ORDEN de prioridad de las tareas
  * (contrato, CriterioPrioridad) y la forma de editar las asignaciones.
  */
-import { BIENES, prever } from '../nucleo/index.ts';
+import { BIENES, prever, rindeRegion } from '../nucleo/index.ts';
 import type { Bien, Ciudad, CiudadId, Orden, Plan, Prevision, Rechazo, RegionId, Tarea, Vista } from '../nucleo/index.ts';
 import type { AccionBorrador, Aviso, Borrador, Panel } from './contrato.ts';
 import { nombreBien, nombreCiudad, nombreCiudadPorId, numero, plural, textoOrden } from './textos.ts';
@@ -248,6 +248,102 @@ export function probarAccion(vista: Vista, borrador: Borrador, accion: AccionBor
   const plan = planDeBorrador(vista, agregarAccion(borrador, accion));
   const p = prever(vista, plan);
   return p.rechazos[p.rechazos.length - 1] ?? null;
+}
+
+/** La previsión del plan entero con esta acción agregada al final. */
+export function preverCon(vista: Vista, borrador: Borrador, accion: AccionBorrador): Prevision {
+  return prever(vista, planDeBorrador(vista, agregarAccion(borrador, accion)));
+}
+
+/** Posición en el plan de la orden de mercado de ese bien (null si no hay). */
+export function indiceDeMercado(borrador: Borrador, bien: Bien): number | null {
+  const orden = (b: Bien): number => BIENES.indexOf(b);
+  const ventas = borrador.mercado.filter((m) => m.cantidad < 0).sort((a, b) => orden(a.bien) - orden(b.bien));
+  const compras = borrador.mercado.filter((m) => m.cantidad > 0).sort((a, b) => orden(a.bien) - orden(b.bien));
+  const i = [...ventas, ...compras].findIndex((m) => m.bien === bien);
+  return i < 0 ? null : borrador.asignaciones.length + i;
+}
+
+/** Índice (en borrador.acciones) de la acción igual a esta, o -1. */
+export function indiceDeAccionIgual(borrador: Borrador, accion: AccionBorrador): number {
+  return borrador.acciones.findIndex((a) => JSON.stringify(a) === JSON.stringify(accion));
+}
+
+/** Quita todo lo cargado en la ronda. */
+export function deshacerTodo(borrador: Borrador): Borrador {
+  return borradorVacio(borrador.ronda);
+}
+
+/**
+ * En cuántas rondas termina una obra, contando la actual como la 1, si se mantiene la misma
+ * gente. `alCierre` es la obra según prever() (null si prever dice que termina esta ronda).
+ * Devuelve null si nadie trabaja en ella (no avanza).
+ * Supuesto: cada poblador en obra aporta 1 de trabajo por ronda (Reglas.CostoObra.trabajo).
+ */
+export function rondasParaTerminar(alCierre: { hecho: number; total: number } | null, obreros: number): number | null {
+  if (alCierre === null) return 1;
+  if (obreros <= 0) return null;
+  return 1 + Math.ceil((alCierre.total - alCierre.hecho) / obreros);
+}
+
+/** Obreros que trabajan de verdad esta ronda en la obra de la ciudad (los hambrientos no). */
+export function obrerosEfectivos(vista: Vista, borrador: Borrador, ciudad: CiudadId): number {
+  const c = ciudadPropia(vista, ciudad);
+  if (!c) return 0;
+  const habiles = Math.max(0, c.poblacion - c.hambrientos);
+  return ordenarTareas(vista, ciudad, tareasDe(vista, borrador, ciudad))
+    .slice(0, habiles)
+    .filter((t) => t.tarea === 'obra').length;
+}
+
+/**
+ * Lo que produce cada región trabajada esta ronda (para la animación de cierre).
+ * Usa rindeRegion() del núcleo; las tareas que no se ejecutan por hambre no cuentan.
+ */
+export function produccionPorRegion(vista: Vista, borrador: Borrador): { region: RegionId; cantidad: number }[] {
+  const out: { region: RegionId; cantidad: number }[] = [];
+  for (const c of vista.ciudades) {
+    const habiles = Math.max(0, c.poblacion - c.hambrientos);
+    for (const t of ordenarTareas(vista, c.id, tareasDe(vista, borrador, c.id)).slice(0, habiles)) {
+      if (t.tarea !== 'region') continue;
+      const n = rindeRegion(vista, t.region);
+      if (n > 0) out.push({ region: t.region, cantidad: n });
+    }
+  }
+  return out;
+}
+
+export interface Colono {
+  origen: CiudadId;
+  /** Población de la ciudad de origen al cierre sin y con la fundación. */
+  antes: number;
+  despues: number;
+  /** Tareas que se dejan de hacer desde la ronda siguiente. */
+  dejaDe: Tarea[];
+}
+
+/**
+ * De dónde sale el colono si se funda en esa región, y qué cambia en su ciudad.
+ * Compara prever() del plan sin la fundación y con ella (no reimplementa la regla del origen).
+ */
+export function colonoDeFundar(vista: Vista, borrador: Borrador, region: RegionId): Colono | null {
+  const sin: Borrador = { ...borrador, acciones: borrador.acciones.filter((a) => !(a.tipo === 'fundar' && a.region === region)) };
+  const p0 = prever(vista, planDeBorrador(vista, sin));
+  const p1 = preverCon(vista, sin, { tipo: 'fundar', region });
+  if (p1.rechazos[p1.rechazos.length - 1] !== null) return null;
+  for (const c1 of p1.ciudades) {
+    const c0 = p0.ciudades.find((x) => x.id === c1.id);
+    if (!c0 || c0.poblacion === c1.poblacion) continue;
+    const quedan = [...c1.tareas];
+    const dejaDe: Tarea[] = [];
+    for (const t of c0.tareas) {
+      const j = quedan.findIndex((u) => u.tarea === t.tarea && (t.tarea === 'obra' || (u.tarea === 'region' && u.region === t.region)));
+      if (j >= 0) quedan.splice(j, 1);
+      else dejaDe.push(t);
+    }
+    return { origen: c1.id, antes: c0.poblacion, despues: c1.poblacion, dejaDe };
+  }
+  return null;
 }
 
 // ---------- Limpiar un borrador cargado ----------

@@ -8,21 +8,28 @@ import { batch, computed, effect, signal } from '@preact/signals';
 import { MAPA, REGLAS } from '../datos/reglas.ts';
 import { prever } from '../nucleo/index.ts';
 import type { Bien, CiudadId, Plan, Prevision, RegionId, Vista } from '../nucleo/index.ts';
-import { crearSesion, terminarRonda, vistaDeSesion } from '../sesion/sesion.ts';
+import { crearSesion, semillaDeSesion, terminarRonda, vistaDeSesion } from '../sesion/sesion.ts';
 import type { Sesion } from '../sesion/sesion.ts';
 import {
   alternarRegion,
   avisosDelPlan,
   borradorVacio,
   cambiarObra,
+  agregarAccion,
+  deshacerTodo,
   descartarAsignacion,
   fijarMercado,
+  indiceDeAccionIgual,
+  produccionPorRegion,
+  tareasDe,
   planDeBorrador,
   quitarAccion,
 } from './borrador.ts';
-import type { Aviso, Borrador, Fase, Panel, Seleccion } from './contrato.ts';
+import type { AccionBorrador, Aviso, Borrador, Fase, Panel, Seleccion } from './contrato.ts';
 import { RONDAS_PARTIDA_CORTA, TAMANOS_MAPA_PRUEBA } from './contrato.ts';
 import { cargar, guardar } from './guardado.ts';
+import { estimadoDePrevision } from './resumen.ts';
+import type { EstimadoRonda } from './resumen.ts';
 import { nombreBien } from './textos.ts';
 
 // ---------- Estado ----------
@@ -35,8 +42,12 @@ export const fase = signal<Fase>('planificando');
 
 /** Última ronda resuelta cuyo resumen ya se vio. Se guarda (la fase no). */
 export const resumenVisto = signal(0);
-/** Semilla de la partida en curso (para mostrarla chica y poder reproducirla). */
-export const semillaPartida = signal(0);
+/** Lo que se estimaba del mercado al cerrar la última ronda (para comparar en el resumen). */
+export const estimado = signal<EstimadoRonda | null>(null);
+/** Lo que se anima sobre el mapa al resolver: qué produjo cada región trabajada. */
+export const animacion = signal<{ region: RegionId; cantidad: number }[]>([]);
+/** Milisegundos que tardó terminarRonda la última vez (medido en el navegador). */
+export const ultimaResolucionMs = signal(0);
 /** Cambia cada vez que empieza o se carga una partida: el SVG del mapa se arma de nuevo solo entonces. */
 export const idPartida = signal(0);
 
@@ -50,6 +61,9 @@ export const regionesPrueba = signal<number | null>(null);
 export const medidorVisible = signal(false);
 
 // ---------- Calculado ----------
+
+/** Semilla de la partida en curso (para mostrarla chica y poder reproducirla). */
+export const semillaPartida = computed(() => (sesion.value === null ? 0 : semillaDeSesion(sesion.value)));
 
 export const vista = computed<Vista | null>(() => (sesion.value === null ? null : vistaDeSesion(sesion.value)));
 
@@ -88,7 +102,7 @@ export const ciudadAsignando = computed<CiudadId | null>(() => {
 effect(() => {
   const s = sesion.value;
   if (s === null) return;
-  guardar({ sesion: s, borrador: borrador.value, resumenVisto: resumenVisto.value, semilla: semillaPartida.value });
+  guardar({ sesion: s, borrador: borrador.value, resumenVisto: resumenVisto.value, estimado: estimado.value });
 });
 
 // ---------- Partidas ----------
@@ -114,7 +128,7 @@ export function nuevaPartida(op: OpcionesNueva): void {
   const s = crearSesion(opcionesMapa ? { semilla, reglas, opcionesMapa } : { semilla, reglas });
   batch(() => {
     sesion.value = s;
-    semillaPartida.value = semilla;
+    estimado.value = null;
     borrador.value = borradorVacio(vistaDeSesion(s).ronda);
     resumenVisto.value = 0;
     panel.value = { tipo: 'cerrado' };
@@ -135,7 +149,7 @@ export function continuarPartida(): boolean {
   const terminada = vistaDeSesion(g.sesion).terminado;
   batch(() => {
     sesion.value = g.sesion;
-    semillaPartida.value = g.semilla;
+    estimado.value = g.estimado;
     borrador.value = g.borrador;
     resumenVisto.value = g.resumenVisto;
     panel.value = { tipo: 'cerrado' };
@@ -236,6 +250,43 @@ export function deshacerMercado(bien: Bien): void {
   borrador.value = fijarMercado(borrador.value, bien, 0);
 }
 
+/**
+ * Carga una acción. Una obra nueva arranca con un poblador en la obra (uno sin tarea o, si no
+ * hay, el de la región de menor prioridad; la nota lo dice). Después se elige cuántos.
+ */
+export function cargarAccion(accion: AccionBorrador): void {
+  const v = vista.value;
+  if (v === null) return;
+  let b = agregarAccion(borrador.value, accion);
+  let texto: string | null = null;
+  if (accion.tipo === 'construir' || accion.tipo === 'mejorar') {
+    const yaHay = tareasDe(v, b, accion.ciudad).some((t) => t.tarea === 'obra');
+    if (!yaHay) {
+      const r = cambiarObra(v, b, accion.ciudad, 1);
+      b = r.borrador;
+      if (r.cambio === 'movido' && r.movido) texto = `Para que la obra avance pasó un poblador de ${textoTarea(v, r.movido)} a la obra. Cambialo con menos y más.`;
+    }
+  }
+  batch(() => {
+    borrador.value = b;
+    nota.value = texto;
+  });
+}
+
+/** Quita una acción igual a esta (desde la ficha donde se cargó). */
+export function quitarAccionIgual(accion: AccionBorrador): void {
+  const i = indiceDeAccionIgual(borrador.value, accion);
+  if (i >= 0) deshacerAccion(i);
+}
+
+export function fijarCantidadMercado(bien: Bien, cantidad: number): void {
+  borrador.value = fijarMercado(borrador.value, bien, cantidad);
+}
+
+export function deshacerTodoLoCargado(): void {
+  borrador.value = deshacerTodo(borrador.value);
+}
+
 export function deshacerAccion(indice: number): void {
   const v = vista.value;
   if (v === null) return;
@@ -258,10 +309,20 @@ export function pedirTerminar(): void {
 export function resolverRonda(): void {
   const s = sesion.value;
   if (s === null || fase.value !== 'planificando') return;
+  const v = vista.value!;
+  const p = prevision.value;
+  const est = p ? estimadoDePrevision(v.ronda, p) : null;
+  const produccion = produccionPorRegion(v, borrador.value);
+  const t0 = performance.now();
   const nueva = terminarRonda(s, plan.value);
+  const ms = performance.now() - t0;
+  console.info(`[emporio] ronda ${v.ronda} resuelta en ${ms.toFixed(1)} ms`);
   const vacio = borradorVacio(vistaDeSesion(nueva).ronda);
-  guardar({ sesion: nueva, borrador: vacio, resumenVisto: resumenVisto.value, semilla: semillaPartida.value });
+  guardar({ sesion: nueva, borrador: vacio, resumenVisto: resumenVisto.value, estimado: est });
   batch(() => {
+    ultimaResolucionMs.value = ms;
+    estimado.value = est;
+    animacion.value = produccion;
     sesion.value = nueva;
     borrador.value = vacio;
     confirmando.value = false;

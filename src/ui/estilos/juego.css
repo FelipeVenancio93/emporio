@@ -113,13 +113,14 @@
 
 .deposito {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.45fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   border-top: 2px solid var(--terracota);
 }
 
 .dep-celda {
   min-height: 52px;
-  padding: 4px 2px 3px;
+  min-width: 0;
+  padding: 4px 1px 3px;
   border: none;
   background: var(--negro);
   display: flex;
@@ -177,6 +178,8 @@
 .dep-celda.alerta .dep-queda {
   color: var(--blanco-roto);
   font-weight: 700;
+  font-size: var(--letra-minima);
+  letter-spacing: -0.01em;
 }
 
 /* ---------- 5. Terminar ronda ---------- */
@@ -317,13 +320,14 @@
   inset: 0;
   z-index: 20;
   border: none;
-  background: rgba(23, 17, 12, 0.45);
+  background: transparent;
   color: var(--crema);
-  font-size: var(--letra-grande);
+  font-size: var(--letra);
   font-weight: 700;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
+  padding-bottom: 16px;
 }
 
 .velo-resolviendo span {

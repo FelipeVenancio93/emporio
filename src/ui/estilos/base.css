@@ -42,6 +42,10 @@ button:disabled {
   cursor: default;
 }
 
+.boton:disabled {
+  opacity: 0.4;
+}
+
 button:focus-visible {
   outline: 3px solid var(--terracota);
   outline-offset: 2px;

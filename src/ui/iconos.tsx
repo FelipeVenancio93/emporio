@@ -56,11 +56,11 @@ const SIMBOLOS: Record<NombreIcono, JSX.Element> = {
       <rect x="9.6" y="1.5" width="4.8" height="4.8" rx="1" />
     </g>
   ),
-  // Lingote de cobre en "piel de buey" (lados cóncavos).
+  // Lingote de cobre en "piel de buey": cuatro puntas salientes y lados hundidos.
   cobre: (
     <path
       fill="currentColor"
-      d="M2.5 5.5C6 7 18 7 21.5 5.5 20 9 20 15 21.5 18.5 18 17 6 17 2.5 18.5 4 15 4 9 2.5 5.5Z"
+      d="M1.5 3.5Q12 8.5 22.5 3.5Q18.5 12 22.5 20.5Q12 15.5 1.5 20.5Q5.5 12 1.5 3.5Z"
     />
   ),
   // Flor de lino: cinco pétalos y tallo.

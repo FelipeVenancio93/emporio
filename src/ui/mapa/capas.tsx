@@ -12,7 +12,7 @@ import { IDENTIDADES, COLOR_BIEN, PALETA } from '../contrato.ts';
 import type { DibujoMapa } from '../../mapa/dibujo.ts';
 import { opcionesFundar, rindeRegion } from '../../nucleo/index.ts';
 import type { ImperioId, Mapa, Punto, RegionId, Vista } from '../../nucleo/index.ts';
-import { borrador, ciudadAsignando, mostrarFundar, seleccion, vista } from '../almacen.ts';
+import { animacion, borrador, ciudadAsignando, fase, mostrarFundar, seleccion, sesion, vista } from '../almacen.ts';
 import { tareasDe } from '../borrador.ts';
 import { tintaSobre } from '../iconos.tsx';
 
@@ -137,8 +137,10 @@ export function CapaTerritorios({ dibujo }: { dibujo: DibujoMapa }) {
               <path d={zona} />
             </clipPath>
             <g clip-path={`url(#terr-${imp})`}>
-              <path class="terr-casco" d={borde} />
+              {/* Filo de tinta a los dos lados de la banda: se lee sobre cualquier tierra y junto al mar. */}
+              <path class="terr-filo" d={borde} stroke={id.tinta} />
               <path class="terr-banda" d={borde} stroke={id.color} />
+              <path class="terr-filo-borde" d={borde} stroke={id.tinta} />
             </g>
           </g>
         );
@@ -149,15 +151,23 @@ export function CapaTerritorios({ dibujo }: { dibujo: DibujoMapa }) {
 
 // ---------- Dónde puedo fundar ----------
 
+/**
+ * Con "ver dónde puedo fundar": en verde lo que se puede pagar hoy, rayado lo que está al
+ * alcance pero no se puede pagar hoy. Con una región libre seleccionada, además, el
+ * territorio que tendría la colonia.
+ */
 export function CapaFundar({ dibujo }: { dibujo: DibujoMapa }) {
   const v = vista.value;
-  if (v === null || !mostrarFundar.value) return null;
+  if (v === null) return null;
+  const sel = seleccion.value;
   const ops = opcionesFundar(v);
+  const elegida = sel.tipo === 'region' ? ops.find((o) => o.region === sel.region) : undefined;
+  if (!mostrarFundar.value && !elegida) return null;
   return (
     <g class="capa-fundar">
-      {ops.map((o) => (
-        <path key={o.region} class={o.rechazo === null ? 'fundar-si' : 'fundar-no'} d={trazo(dibujo.regiones[o.region]!, true)} />
-      ))}
+      {mostrarFundar.value &&
+        ops.map((o) => <path key={o.region} class={o.rechazo === null ? 'fundar-si' : 'fundar-no'} d={trazo(dibujo.regiones[o.region]!, true)} />)}
+      {elegida && <path class="fundar-territorio" d={elegida.territorio.map((r) => trazo(dibujo.regiones[r]!, true)).join(' ')} />}
     </g>
   );
 }
@@ -271,6 +281,57 @@ export function CapaCiudades({ dibujo }: { dibujo: DibujoMapa }) {
               </g>
               <circle cx={-12 * f} cy={-12 * f} r="8" fill={id.color} class="bandera" />
               <use href={`#i-${id.emblema}`} x={-12 * f - 6} y={-12 * f - 6} width="12" height="12" style={`color:${id.tinta}`} />
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+// ---------- Cierre de ronda (animación breve) ----------
+
+/**
+ * Mientras se resuelve: sobre cada región trabajada sube lo que produjo, y un anillo marca lo
+ * nuevo (colonia fundada, obra terminada). Solo transform y opacity en CSS; sin filtros.
+ */
+export function CapaCierre({ dibujo }: { dibujo: DibujoMapa }) {
+  const v = vista.value;
+  if (v === null || fase.value !== 'resolviendo') return null;
+  const ev = sesion.value?.ultimaRonda?.eventos ?? [];
+  const nuevas = new Set<RegionId>();
+  for (const e of ev) {
+    if ((e.tipo === 'fundacion' || e.tipo === 'obraTerminada') && e.imperio === v.yo) {
+      const c = v.ciudades.find((x) => x.id === e.ciudad);
+      if (c) nuevas.add(c.region);
+    }
+  }
+  return (
+    <g class="capa-cierre" aria-hidden="true">
+      {[...nuevas].map((r) => {
+        const a = dibujo.anclas[r]!;
+        return (
+          <g key={`n${r}`} transform={`translate(${r1(a.x)} ${r1(a.y)})`}>
+            <g class="m">
+              <circle class="cierre-anillo" r="22" />
+            </g>
+          </g>
+        );
+      })}
+      {animacion.value.map(({ region, cantidad }, i) => {
+        const a = dibujo.anclas[region]!;
+        const bien = v.mapa.regiones[region]!.bien;
+        const fondo = COLOR_BIEN[bien];
+        return (
+          <g key={region} transform={`translate(${r1(a.x)} ${r1(a.y)})`}>
+            <g class="m">
+              <g class="cierre-sube" style={`animation-delay:${Math.min(i * 40, 400)}ms`}>
+                <rect x="-21" y="-30" width="42" height="20" rx="10" fill={fondo} stroke={PALETA.negro} stroke-width="1.5" />
+                <text x="-5" y="-15.5" text-anchor="middle" class="cierre-texto" fill={tintaSobre(fondo)}>
+                  +{cantidad}
+                </text>
+                <use href={`#i-${bien}`} x="4" y="-27" width="14" height="14" style={`color:${tintaSobre(fondo)}`} />
+              </g>
             </g>
           </g>
         );

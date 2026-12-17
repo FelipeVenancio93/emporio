@@ -1,7 +1,9 @@
 /** Piezas chicas que comparten las fichas. */
 import type { ComponentChildren } from 'preact';
-import { IDENTIDADES } from '../contrato.ts';
-import { Icono } from '../iconos.tsx';
+import type { Bien, BienBasico, Canasta } from '../../nucleo/index.ts';
+import { COLOR_BIEN, IDENTIDADES } from '../contrato.ts';
+import { Icono, tintaSobre } from '../iconos.tsx';
+import { nombreBien, numero } from '../textos.ts';
 
 export function PuntosCalidad({ n }: { n: number }) {
   return (
@@ -29,6 +31,34 @@ export function Dato({ etiqueta, children }: { etiqueta: string; children: Compo
       <span class="dato-et">{etiqueta}</span>
       <span class="dato-val">{children}</span>
     </div>
+  );
+}
+
+/** Costo en bienes (con su ícono), moneda y trabajo: "3 [madera] · 1 [piedra] · 2 de trabajo". */
+export function Costo({ canasta, moneda, trabajo }: { canasta: Canasta; moneda?: number; trabajo?: number | null }) {
+  const partes = (Object.entries(canasta) as [Bien, number][]).filter(([, n]) => n > 0);
+  return (
+    <p class="costo" aria-label="Costo">
+      {partes.map(([b, n]) => (
+        <span key={b} class="costo-item">
+          {n}
+          <span class="chapa-mini" style={`background:${COLOR_BIEN[b as BienBasico] ?? '#ccc'};color:${tintaSobre(COLOR_BIEN[b as BienBasico] ?? '#cccccc')}`}>
+            <Icono nombre={b as BienBasico} tam={14} />
+          </span>
+          {nombreBien(b).toLowerCase()}
+        </span>
+      ))}
+      {moneda !== undefined && moneda > 0 && (
+        <span class="costo-item">
+          {numero(moneda)}
+          <span class="chapa-mini moneda">
+            <Icono nombre="moneda" tam={14} />
+          </span>
+          moneda
+        </span>
+      )}
+      {trabajo !== undefined && trabajo !== null && <span class="costo-item">{trabajo} de trabajo</span>}
+    </p>
   );
 }
 

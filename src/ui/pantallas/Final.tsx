@@ -1,8 +1,9 @@
-/** PANTALLA FINAL (fase A: simple): tabla de posiciones y "Nueva partida". */
+/** PANTALLA FINAL: posiciones, quién ganó y por qué, la semilla y "Nueva partida". */
 import { nuevaPartida, salirAlInicio, semillaPartida, vista } from '../almacen.ts';
 import { IDENTIDADES, RONDAS_PARTIDA_CORTA } from '../contrato.ts';
 import { Icono } from '../iconos.tsx';
 import { nombreImperio, numero, T } from '../textos.ts';
+import { porQueGano } from '../resumen.ts';
 import { Escudo } from '../paneles/comunes.tsx';
 
 export function Final() {
@@ -21,6 +22,7 @@ export function Final() {
       <p class="final-bajada">
         {gane ? 'Tu imperio es el de más prestigio del Mediterráneo.' : `Ganó ${v.ganador === null ? 'nadie' : IDENTIDADES[v.ganador]!.nombre}.`}
       </p>
+      <p class="final-porque">{porQueGano(v, filas)}</p>
       <ol class="posiciones">
         {filas.map((f, i) => (
           <li key={f.id} class={f.id === v.yo ? 'posicion yo' : 'posicion'}>

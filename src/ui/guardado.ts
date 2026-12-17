@@ -10,6 +10,7 @@ import { deserializarSesion, serializarSesion, vistaDeSesion } from '../sesion/s
 import type { Sesion } from '../sesion/sesion.ts';
 import { borradorVacio, limpiarBorrador } from './borrador.ts';
 import type { Borrador } from './contrato.ts';
+import type { EstimadoRonda } from './resumen.ts';
 
 export const CLAVE = 'emporio.partida';
 
@@ -18,8 +19,8 @@ export interface Guardado {
   borrador: Borrador;
   /** Número de la última ronda resuelta cuyo resumen ya se vio (0 = ninguna). */
   resumenVisto: number;
-  /** Semilla de la partida (solo para mostrarla y poder reproducirla). */
-  semilla: number;
+  /** Lo que se estimaba del mercado al cerrar la última ronda (para el resumen). */
+  estimado: EstimadoRonda | null;
 }
 
 function almacenamiento(): Storage | null {
@@ -34,7 +35,7 @@ export function guardar(g: Guardado): void {
   const ls = almacenamiento();
   if (ls === null) return;
   // La sesión va como texto de serializarSesion (su formato es de la sesión, no nuestro).
-  const texto = JSON.stringify({ formato: 1, sesion: serializarSesion(g.sesion), borrador: g.borrador, resumenVisto: g.resumenVisto, semilla: g.semilla });
+  const texto = JSON.stringify({ formato: 1, sesion: serializarSesion(g.sesion), borrador: g.borrador, resumenVisto: g.resumenVisto, estimado: g.estimado });
   try {
     ls.setItem(CLAVE, texto);
   } catch {
@@ -60,8 +61,9 @@ export function cargar(): Guardado | null {
   const vista = vistaDeSesion(sesion);
   const borrador = vista.terminado ? borradorVacio(vista.ronda) : limpiarBorrador(vista, d['borrador']);
   const resumenVisto = typeof d['resumenVisto'] === 'number' ? d['resumenVisto'] : 0;
-  const semilla = typeof d['semilla'] === 'number' ? d['semilla'] : 0;
-  return { sesion, borrador, resumenVisto, semilla };
+  const e = d['estimado'] as EstimadoRonda | null | undefined;
+  const estimado = e && typeof e.ronda === 'number' && Array.isArray(e.mercado) ? e : null;
+  return { sesion, borrador, resumenVisto, estimado };
 }
 
 export function borrarGuardado(): void {

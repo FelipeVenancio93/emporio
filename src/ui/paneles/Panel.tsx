@@ -65,6 +65,8 @@ export function PanelInferior() {
   const ultimo = useRef<TipoPanel>(p);
   if (abierto) ultimo.current = p;
   const mostrado = ultimo.current;
+  // Las listas largas (mercado, imperio, construir…) usan más alto; las fichas del mapa, menos.
+  const alto = ['mercado', 'imperio', 'clima', 'rival'].includes(mostrado.tipo) || (mostrado.tipo === 'ciudad' && mostrado.paso === 'construir');
 
   // Mide cuánto mapa tapa (para correr lo seleccionado a la franja visible).
   useLayoutEffect(() => {
@@ -110,7 +112,7 @@ export function PanelInferior() {
   };
 
   return (
-    <div ref={caja} class={abierto ? 'panel abierto' : 'panel'} aria-hidden={!abierto} role="dialog" aria-label={abierto && v ? titulo(v, p) : undefined}>
+    <div ref={caja} class={`panel${abierto ? ' abierto' : ''}${alto ? ' alto' : ''}`} aria-hidden={!abierto} role="dialog" aria-label={abierto && v ? titulo(v, p) : undefined}>
       {v && mostrado.tipo !== 'cerrado' && (
         <>
           <div class="panel-cabeza" onPointerDown={bajar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}>

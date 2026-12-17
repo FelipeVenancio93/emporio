@@ -1,15 +1,76 @@
 /**
- * FICHA DE REGIÓN (fase A): bien, calidad, rinde de esta ronda y de quién es.
- * Fundar (con su botón, costo y colono) es de la fase B: acá solo se dice si está al alcance.
+ * FICHA DE REGIÓN: bien, calidad, rinde de esta ronda, de quién es y, si está libre y al
+ * alcance, fundar una colonia (siempre con su botón, nunca con el toque directo).
  */
 import { opcionesFundar, rindeRegion } from '../../nucleo/index.ts';
-import type { RegionId, Vista } from '../../nucleo/index.ts';
-import { abrir, borrador } from '../almacen.ts';
-import { tareasDe } from '../borrador.ts';
+import type { RegionId, Tarea, Vista } from '../../nucleo/index.ts';
+import { abrir, borrador, cargarAccion, prevision, quitarAccionIgual } from '../almacen.ts';
+import { colonoDeFundar, indiceDeAccion, indiceDeAccionIgual, probarAccion, tareasDe } from '../borrador.ts';
 import { COLOR_BIEN, NOMBRE_EDIFICIO } from '../contrato.ts';
+import type { AccionBorrador } from '../contrato.ts';
 import { Icono, tintaSobre } from '../iconos.tsx';
-import { nombreBien, nombreCiudad, nombreImperio, nombreNivel, plural } from '../textos.ts';
-import { Dato, Escudo, PuntosCalidad } from './comunes.tsx';
+import { nombreBien, nombreCiudad, nombreCiudadPorId, nombreImperio, nombreNivel, numero, plural } from '../textos.ts';
+import { Alerta, Costo, Dato, Escudo, PuntosCalidad } from './comunes.tsx';
+
+function textoTareas(v: Vista, ts: Tarea[]): string {
+  return ts.map((t) => (t.tarea === 'obra' ? 'la obra' : nombreBien(v.mapa.regiones[t.region]!.bien))).join(', ');
+}
+
+function Fundar({ v, region }: { v: Vista; region: RegionId }) {
+  const o = opcionesFundar(v).find((x) => x.region === region);
+  if (!o) {
+    return <Dato etiqueta="De quién es">Libre, pero está demasiado lejos de tus ciudades para fundar.</Dato>;
+  }
+  const b = borrador.value;
+  const p = prevision.value;
+  const accion: AccionBorrador = { tipo: 'fundar', region };
+  const i = indiceDeAccionIgual(b, accion);
+  const cargada = i >= 0;
+  const rechazoCargada = cargada && p ? p.rechazos[indiceDeAccion(b, i)] ?? null : null;
+  const rechazo = cargada ? null : probarAccion(v, b, accion);
+  const colono = rechazo === null && !rechazoCargada ? colonoDeFundar(v, b, region) : null;
+  const R = v.reglas.fundar;
+  return (
+    <div class={cargada ? 'tarjeta cargada' : 'tarjeta'}>
+      <div class="tarjeta-cabeza">
+        <p class="tarjeta-titulo">Fundar una colonia</p>
+        {cargada && <span class="sello">Cargada</span>}
+      </div>
+      <Costo canasta={R.costo} moneda={o.moneda} />
+      {rechazo && <p class="motivo-no">No se puede: {rechazo.motivo}</p>}
+      {o.porMar && (
+        <p class="tarjeta-texto">
+          Se llega solo por mar: la moneda incluye {numero(R.recargoPorMar)} de recargo.
+        </p>
+      )}
+      <p class="tarjeta-texto">
+        Su territorio: {plural(o.territorio.length, 'región', 'regiones')} (resaltado en el mapa). Nace con {plural(R.poblacionInicial, 'poblador', 'pobladores')}, trabajando
+        esta región.
+      </p>
+      {colono && (
+        <p class="tarjeta-texto">
+          El colono sale de <strong>{nombreCiudadPorId(v, colono.origen)}</strong> ({colono.antes} → {colono.despues} pobladores)
+          {colono.dejaDe.length > 0 ? `; deja de trabajar: ${textoTareas(v, colono.dejaDe)}.` : '; nadie deja de trabajar.'} Trabaja esta ronda y se va
+          al cierre.
+        </p>
+      )}
+      {!cargada && rechazo === null && o.rechazo !== null && (
+        <p class="tarjeta-texto">Hoy no te alcanza ({o.rechazo.motivo.toLowerCase()}), pero sí con lo que producís y vendés esta ronda: se paga al cierre.</p>
+      )}
+      {rechazoCargada && <Alerta>No se va a cumplir: {rechazoCargada.motivo}</Alerta>}
+      {cargada ? (
+        <button type="button" class="boton secundario ancho" onClick={() => quitarAccionIgual(accion)}>
+          Deshacer
+        </button>
+      ) : (
+        <button type="button" class="boton principal ancho" disabled={rechazo !== null} onClick={() => cargarAccion(accion)}>
+          Fundar colonia acá
+        </button>
+      )}
+      <p class="ficha-ayuda">Si un rival funda acá en la misma ronda, la prioridad se sortea.</p>
+    </div>
+  );
+}
 
 export function FichaRegion({ v, region }: { v: Vista; region: RegionId }) {
   const r = v.mapa.regiones[region];
@@ -19,7 +80,6 @@ export function FichaRegion({ v, region }: { v: Vista; region: RegionId }) {
   const ajena = v.ciudadesRivales.find((c) => c.territorio.includes(region));
   const asentada = mia?.region === region ? mia : ajena?.region === region ? ajena : undefined;
   const trabajada = mia ? tareasDe(v, borrador.value, mia.id).some((t) => t.tarea === 'region' && t.region === region) : false;
-  const fundar = !mia && !ajena ? opcionesFundar(v).find((o) => o.region === region) : undefined;
   const fondo = COLOR_BIEN[r.bien];
 
   return (
@@ -69,15 +129,7 @@ export function FichaRegion({ v, region }: { v: Vista; region: RegionId }) {
         </Dato>
       )}
 
-      {!mia && !ajena && (
-        <Dato etiqueta="De quién es">
-          {fundar
-            ? fundar.rechazo === null
-              ? 'Libre y al alcance para fundar una colonia.'
-              : `Libre y al alcance, pero hoy no se puede fundar: ${fundar.rechazo.motivo}`
-            : 'Libre, fuera de tu alcance para fundar.'}
-        </Dato>
-      )}
+      {!mia && !ajena && <Fundar v={v} region={region} />}
     </div>
   );
 }

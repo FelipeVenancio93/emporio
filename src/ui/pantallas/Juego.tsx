@@ -206,7 +206,7 @@ function Confirmar() {
 
 function Resolviendo() {
   useEffect(() => {
-    const t = window.setTimeout(verResumen, 700);
+    const t = window.setTimeout(verResumen, 1600);
     return () => window.clearTimeout(t);
   }, []);
   return (
