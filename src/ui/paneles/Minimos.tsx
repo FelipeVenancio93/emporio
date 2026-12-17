@@ -92,7 +92,7 @@ function FilaMercado({ v, b }: { v: Vista; b: BienBasico }) {
             <p class="motivo-no">{rechazo ? rechazo.motivo : 'No se va a poder operar.'}</p>
           )}
           {pierde && pierde.tipo === 'desperdicio' && <p class="motivo-no">Se pierden {pierde.cantidad} por el tope del depósito.</p>}
-          <button type="button" class="boton chico" onClick={() => deshacerMercado(b)}>
+          <button type="button" class="boton chico" aria-label={`Deshacer: ${pedido > 0 ? 'comprar' : 'vender'} ${n} de ${min}`} onClick={() => deshacerMercado(b)}>
             Deshacer
           </button>
         </div>
@@ -152,7 +152,7 @@ export function PanelImperio({ v }: { v: Vista }) {
       <ul class="lista-simple">
         {v.ciudades.map((c) => (
           <li key={c.id}>
-            <button type="button" class="fila-boton" onClick={() => abrir({ tipo: 'ciudad', ciudad: c.id, paso: 'resumen' })}>
+            <button type="button" class="fila-boton" aria-label={`${nombreCiudad(c)}: ${nombreNivel(c.nivel)}, ${plural(c.poblacion, 'poblador', 'pobladores')}`} onClick={() => abrir({ tipo: 'ciudad', ciudad: c.id, paso: 'resumen' })}>
               <span class="fila-nombre">{nombreCiudad(c)}</span>
               <span class="fila-detalle">
                 {nombreNivel(c.nivel)} · {plural(c.poblacion, 'poblador', 'pobladores')}
@@ -174,7 +174,7 @@ export function PanelImperio({ v }: { v: Vista }) {
                 Cambiaste los pobladores de {nombreCiudad(v.ciudades.find((c) => c.id === a.ciudad) ?? { region: 0 })}
                 {r && <span class="motivo">No se cumple: {r.motivo}</span>}
               </span>
-              <button type="button" class="boton chico" onClick={() => deshacerAsignacion(a.ciudad)}>
+              <button type="button" class="boton chico" aria-label={`Deshacer: pobladores de ${nombreCiudad(v.ciudades.find((c) => c.id === a.ciudad) ?? { region: 0 })}`} onClick={() => deshacerAsignacion(a.ciudad)}>
                 Deshacer
               </button>
             </li>
@@ -189,7 +189,7 @@ export function PanelImperio({ v }: { v: Vista }) {
                 {m.cantidad > 0 ? 'Comprar' : 'Vender'} {Math.abs(m.cantidad)} de {nombreBien(m.bien).toLowerCase()}
                 {r && <span class="motivo">No se cumple: {r.motivo}</span>}
               </span>
-              <button type="button" class="boton chico" onClick={() => deshacerMercado(m.bien)}>
+              <button type="button" class="boton chico" aria-label={`Deshacer: ${m.cantidad > 0 ? 'comprar' : 'vender'} ${Math.abs(m.cantidad)} de ${nombreBien(m.bien).toLowerCase()}`} onClick={() => deshacerMercado(m.bien)}>
                 Deshacer
               </button>
             </li>
@@ -203,7 +203,7 @@ export function PanelImperio({ v }: { v: Vista }) {
                 {textoAccion(v, a)}
                 {r && <span class="motivo">No se cumple: {r.motivo}</span>}
               </span>
-              <button type="button" class="boton chico" onClick={() => deshacerAccion(i)}>
+              <button type="button" class="boton chico" aria-label={`Deshacer: ${textoAccion(v, a).charAt(0).toLowerCase()}${textoAccion(v, a).slice(1)}`} onClick={() => deshacerAccion(i)}>
                 Deshacer
               </button>
             </li>
@@ -286,7 +286,7 @@ export function PanelRival({ v, imperio }: { v: Vista; imperio: ImperioId }) {
       <ul class="lista-simple">
         {ciudades.map((c) => (
           <li key={c.id}>
-            <button type="button" class="fila-boton" onClick={() => abrir({ tipo: 'ciudad', ciudad: c.id, paso: 'resumen' })}>
+            <button type="button" class="fila-boton" aria-label={`${nombreCiudad(c)}: ${nombreNivel(c.nivel)}, ${plural(c.poblacion, 'poblador', 'pobladores')}`} onClick={() => abrir({ tipo: 'ciudad', ciudad: c.id, paso: 'resumen' })}>
               <span class="fila-nombre">{nombreCiudad(c)}</span>
               <span class="fila-detalle">
                 {nombreNivel(c.nivel)} · {plural(c.poblacion, 'poblador', 'pobladores')}

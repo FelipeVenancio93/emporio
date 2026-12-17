@@ -59,7 +59,7 @@ function Fundar({ v, region }: { v: Vista; region: RegionId }) {
       )}
       {rechazoCargada && <Alerta>No se va a cumplir: {rechazoCargada.motivo}</Alerta>}
       {cargada ? (
-        <button type="button" class="boton secundario ancho" onClick={() => quitarAccionIgual(accion)}>
+        <button type="button" class="boton secundario ancho" aria-label="Deshacer: fundar colonia acá" onClick={() => quitarAccionIgual(accion)}>
           Deshacer
         </button>
       ) : (
@@ -88,12 +88,10 @@ export function FichaRegion({ v, region }: { v: Vista; region: RegionId }) {
         <span class="chapa-bien" style={`background:${fondo};color:${tintaSobre(fondo)}`}>
           <Icono nombre={r.bien} tam={30} />
         </span>
-        <div>
-          <p class="ficha-grande">{nombreBien(r.bien)}</p>
-          <p class="ficha-sub">
-            <PuntosCalidad n={r.calidad} /> Calidad {r.calidad} de 3{r.costera ? ' · costera' : ''}
-          </p>
-        </div>
+        {/* El nombre del bien ya es el título del panel: acá solo calidad y costa. */}
+        <p class="ficha-sub">
+          <PuntosCalidad n={r.calidad} /> Calidad {r.calidad} de 3{r.costera ? ' · costera' : ''}
+        </p>
       </div>
 
       <Dato etiqueta="Rinde esta ronda">

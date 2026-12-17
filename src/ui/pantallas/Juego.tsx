@@ -110,7 +110,7 @@ function Deposito({ v }: { v: Vista }) {
         type="button"
         class="dep-celda moneda"
         onClick={() => abrir({ tipo: 'mercado' })}
-        aria-label={`Moneda: ${v.imperio.moneda}`}
+        aria-label={`Moneda: ${v.imperio.moneda}${p && p.imperio.moneda !== v.imperio.moneda ? `, al cierre ${p.imperio.moneda}` : ''}`}
       >
         <span class="dep-linea">
           <span class="dep-icono moneda">
@@ -129,7 +129,7 @@ function Deposito({ v }: { v: Vista }) {
 function BotonTerminar() {
   const n = avisos.value.length;
   return (
-    <button type="button" class="boton-terminar" onClick={pedirTerminar}>
+    <button type="button" class="boton-terminar" onClick={pedirTerminar} aria-label={n > 0 ? `${T.terminarRonda}, ${n === 1 ? '1 aviso' : `${n} avisos`}` : T.terminarRonda}>
       <span>{T.terminarRonda}</span>
       {n > 0 && (
         <span class="terminar-avisos">
@@ -177,6 +177,7 @@ function Confirmar() {
               <button
                 type="button"
                 class="fila-aviso"
+                aria-label={`${a.texto}. Revisar`}
                 onClick={() => {
                   confirmando.value = false;
                   abrir(a.ir);

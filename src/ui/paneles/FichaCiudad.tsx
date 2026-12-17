@@ -232,7 +232,13 @@ function PasoPobladores({ v, c }: { v: Vista; c: Ciudad }) {
           const fondo = COLOR_BIEN[reg.bien];
           return (
             <li key={r}>
-              <button type="button" class={on ? 'fila-region on' : 'fila-region'} aria-pressed={on} onClick={() => editarRegion(c.id, r)}>
+              <button
+                type="button"
+                class={on ? 'fila-region on' : 'fila-region'}
+                aria-pressed={on}
+                aria-label={`${nombreBien(reg.bien)}${r === c.region ? ', la ciudad' : ''}, calidad ${reg.calidad}, rinde ${rindeRegion(v, r)}, ${on ? 'trabaja' : 'libre'}`}
+                onClick={() => editarRegion(c.id, r)}
+              >
                 <span class="chapa-bien chica" style={`background:${fondo};color:${tintaSobre(fondo)}`}>
                   <Icono nombre={reg.bien} tam={20} />
                 </span>
@@ -307,7 +313,7 @@ function TarjetaObra({ v, c, accion, titulo, costo, trabajo }: { v: Vista; c: Ci
       {rechazoCargada && <Alerta>No se va a cumplir: {rechazoCargada.motivo}</Alerta>}
       {obra && <ControlObra v={v} c={c} o={obra} />}
       {cargada ? (
-        <button type="button" class="boton secundario ancho" onClick={() => quitarAccionIgual(accion)}>
+        <button type="button" class="boton secundario ancho" aria-label={`Deshacer: ${titulo.toLowerCase()}`} onClick={() => quitarAccionIgual(accion)}>
           Deshacer
         </button>
       ) : (
@@ -352,7 +358,7 @@ function TarjetaCrecer({ v, c }: { v: Vista; c: Ciudad }) {
       )}
       {rechazoCargada && <Alerta>No se va a cumplir: {rechazoCargada.motivo}</Alerta>}
       {cargada ? (
-        <button type="button" class="boton secundario ancho" onClick={() => quitarAccionIgual(accion)}>
+        <button type="button" class="boton secundario ancho" aria-label="Deshacer: crecer" onClick={() => quitarAccionIgual(accion)}>
           Deshacer
         </button>
       ) : (
@@ -386,9 +392,11 @@ function PasoConstruir({ v, c }: { v: Vista; c: Ciudad }) {
             <Icono nombre="obra" tam={18} /> En obra: {enCurso.nombre}
           </p>
           <ControlObra v={v} c={c} o={enCurso} />
+          <p class="ficha-ayuda">Cuando termine vas a poder empezar otra.</p>
         </div>
       )}
-      {edificios.map((e) => (
+      {/* Con una obra en curso solo se ve esa obra y Crecer: las demás tarjetas vuelven cuando la ciudad queda libre. */}
+      {!c.obra && edificios.map((e) => (
         <TarjetaObra
           key={e}
           v={v}
@@ -399,7 +407,7 @@ function PasoConstruir({ v, c }: { v: Vista; c: Ciudad }) {
           trabajo={R.edificios[e].trabajo}
         />
       ))}
-      {c.nivel < 3 && (
+      {!c.obra && c.nivel < 3 && (
         <TarjetaObra
           v={v}
           c={c}
