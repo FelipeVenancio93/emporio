@@ -53,6 +53,7 @@ Estado: construido y probado en la PC a tamaño de celular. Falta la prueba en e
 - **Consecuencias antes de decidir:** el núcleo responde qué pasaría con el plan cargado (`prever`), y la pantalla lo muestra en el depósito, en cada acción y en los avisos antes de cerrar la ronda.
 - **Resumen de ronda** con el precio real de cada operación contra el estimado, y pantalla final con posiciones.
 - **Guardado automático** en el navegador; cada orden cargada se puede deshacer.
+- **Tutorial** (adelantado del Hito 7 a pedido de Felipe): seis tarjetas de "Cómo se juega" con el texto que aprobó, y una primera partida guiada con un consejero que da una tarea por vez, marca dónde tocar, avisa cuánto vender para no perder y se puede saltear. Siguiendo la guía se funda en la ronda 4 y se llega a Ciudad en la 9 (medido con script).
 - **Pruebas** en la pantalla de inicio: tamaño del mapa (30, 38, 44 o 50 regiones) y medidor de fluidez.
 - **Capa de sesión** (una persona contra tres rivales) y **geometría de dibujo del mapa**, las dos sin pantalla y con pruebas.
 

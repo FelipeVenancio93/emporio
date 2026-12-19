@@ -266,3 +266,137 @@
   font-size: var(--letra-chica);
   opacity: 0.85;
 }
+
+/* ---------- Cómo se juega ---------- */
+
+.ayuda {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(10px + var(--seguro-arriba)) 16px calc(14px + var(--seguro-abajo));
+  background: var(--negro);
+  color: var(--crema);
+  --icono-fondo: var(--negro);
+}
+
+.ayuda-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ayuda-etiqueta {
+  font-size: var(--letra);
+  color: var(--crema-texto-suave);
+  font-weight: 650;
+}
+
+.ayuda-cerrar {
+  color: var(--crema);
+}
+
+.ayuda-tarjeta {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 20px;
+  margin: 10px 0;
+  border-radius: 18px;
+  background: var(--crema);
+  color: var(--negro);
+  touch-action: pan-y;
+  --icono-fondo: var(--crema);
+}
+
+.ayuda-figura {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.ayuda-chapa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 2px rgba(23, 17, 12, 0.4);
+}
+
+.ayuda-celda {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 18px;
+  border-radius: var(--radio);
+  background: var(--negro);
+  color: var(--crema);
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.ayuda-celda .dep-queda {
+  font-size: 17px;
+  color: var(--crema-texto-suave);
+}
+
+.ayuda-numero {
+  text-align: center;
+  font-size: var(--letra);
+  color: var(--oscuro-suave);
+}
+
+.ayuda-titulo {
+  text-align: center;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.ayuda-texto {
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.ayuda-puntos {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ayuda-puntos .punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--crema-texto-suave);
+}
+
+.ayuda-puntos .punto.activo {
+  background: var(--crema);
+  border-color: var(--crema);
+  transform: scale(1.25);
+}
+
+.ayuda-botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ayuda-botones .boton {
+  min-height: 52px;
+  font-size: 17px;
+}
+
+.ayuda-botones .boton.secundario {
+  color: var(--crema);
+}

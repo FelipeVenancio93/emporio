@@ -9,6 +9,7 @@ import './estilos/pantallas.css';
 import { fase, leerUrl, sesion } from './almacen.ts';
 import { PALETA } from './contrato.ts';
 import { SimbolosIconos } from './iconos.tsx';
+import { ComoSeJuega } from './pantallas/ComoSeJuega.tsx';
 import { Final } from './pantallas/Final.tsx';
 import { Inicio } from './pantallas/Inicio.tsx';
 import { Juego } from './pantallas/Juego.tsx';
@@ -30,6 +31,7 @@ function App() {
     <>
       <SimbolosIconos />
       {s === null ? <Inicio semillaUrl={semilla} /> : f === 'final' ? <Final /> : <Juego />}
+      <ComoSeJuega />
     </>
   );
 }

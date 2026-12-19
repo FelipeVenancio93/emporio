@@ -5,6 +5,8 @@
 import { estimado, seguir, sesion, vista } from '../almacen.ts';
 import { Icono, iconoClima } from '../iconos.tsx';
 import { armarResumen } from '../resumen.ts';
+import { Consejero } from '../paneles/Consejero.tsx';
+import { guiaClase } from '../paneles/comunes.tsx';
 import { efectoClima, nombreClima, T, textoRonda } from '../textos.ts';
 
 export function Resumen() {
@@ -19,6 +21,7 @@ export function Resumen() {
         <h2 id="titulo-resumen" class="hoja-titulo">
           {textoRonda(ultima.ronda, v.reglas.rondasMax)}: así salió
         </h2>
+        <Consejero enHoja />
         <div class="resumen-cuerpo">
           {secciones.map((sec) => (
             <section key={sec.titulo} class="resumen-seccion">
@@ -43,7 +46,7 @@ export function Resumen() {
           )}
         </div>
         <div class="hoja-botones">
-          <button type="button" class="boton principal ancho" onClick={seguir}>
+          <button type="button" class={`boton principal ancho${guiaClase('seguir')}`} data-guia="seguir" onClick={seguir}>
             {v.terminado ? 'Ver el final' : T.seguir}
           </button>
         </div>

@@ -31,7 +31,7 @@ import { COLOR_BIEN, NOMBRE_EDIFICIO } from '../contrato.ts';
 import type { AccionBorrador } from '../contrato.ts';
 import { Icono, tintaSobre } from '../iconos.tsx';
 import { nombreBien, nombreImperio, nombreNivel, nombreObra, numero, plural } from '../textos.ts';
-import { Alerta, Costo, Dato, Escudo, PuntosCalidad } from './comunes.tsx';
+import { Alerta, Costo, Dato, Escudo, guiaClase, PuntosCalidad } from './comunes.tsx';
 
 interface Props {
   v: Vista;
@@ -119,7 +119,7 @@ function ControlObra({ v, c, o }: { v: Vista; c: Ciudad; o: EstadoObra }) {
             −
           </button>
           <span class="cantidad">{enObra}</span>
-          <button type="button" class="boton-redondo" aria-label="Uno más en la obra" disabled={enObra >= c.poblacion} onClick={() => editarObra(c.id, 1)}>
+          <button type="button" class={`boton-redondo${guiaClase('obra-mas')}`} data-guia="obra-mas" aria-label="Uno más en la obra" disabled={enObra >= c.poblacion} onClick={() => editarObra(c.id, 1)}>
             +
           </button>
         </div>
@@ -166,10 +166,10 @@ function ResumenCiudad({ v, c }: { v: Vista; c: Ciudad }) {
         </Dato>
       )}
       <div class="botones-dos">
-        <button type="button" class="boton principal" onClick={() => abrir({ tipo: 'ciudad', ciudad: c.id, paso: 'pobladores' })}>
+        <button type="button" class={`boton principal${guiaClase('boton-pobladores')}`} data-guia="boton-pobladores" onClick={() => abrir({ tipo: 'ciudad', ciudad: c.id, paso: 'pobladores' })}>
           <Icono nombre="poblador" tam={20} /> Pobladores
         </button>
-        <button type="button" class="boton principal" onClick={() => abrir({ tipo: 'ciudad', ciudad: c.id, paso: 'construir' })}>
+        <button type="button" class={`boton principal${guiaClase('boton-construir')}`} data-guia="boton-construir" onClick={() => abrir({ tipo: 'ciudad', ciudad: c.id, paso: 'construir' })}>
           <Icono nombre="obra" tam={20} /> Construir y crecer
         </button>
       </div>
@@ -183,7 +183,8 @@ export function BotonFundar() {
     <>
       <button
         type="button"
-        class={mostrarFundar.value ? 'boton secundario ancho activo' : 'boton secundario ancho'}
+        class={`${mostrarFundar.value ? 'boton secundario ancho activo' : 'boton secundario ancho'}${guiaClase('toggle-fundar')}`}
+        data-guia="toggle-fundar"
         aria-pressed={mostrarFundar.value}
         onClick={() => (mostrarFundar.value = !mostrarFundar.value)}
       >
@@ -225,7 +226,7 @@ function PasoPobladores({ v, c }: { v: Vista; c: Ciudad }) {
       </div>
       {c.hambrientos > 0 && <Alerta>{plural(c.hambrientos, 'no trabaja', 'no trabajan')} esta ronda: pasaron hambre.</Alerta>}
       {nota.value && <p class="nota-edicion">{nota.value}</p>}
-      <ul class="lista-regiones">
+      <ul class={`lista-regiones${guiaClase('lista-regiones')}`} data-guia="lista-regiones">
         {regiones.map((r) => {
           const reg = v.mapa.regiones[r]!;
           const on = trabajadas.has(r);
@@ -301,6 +302,7 @@ function TarjetaObra({ v, c, accion, titulo, costo, trabajo }: { v: Vista; c: Ci
   const yaHecho = accion.tipo === 'construir' && c.edificios.includes(accion.edificio);
   const rechazo = !cargada && !yaHecho ? probarAccion(v, b, accion) : null;
   const obra = cargada ? estadoObra(v, c) : null;
+  const esAlmacen = accion.tipo === 'construir' && accion.edificio === 'almacen';
   return (
     <div class={cargada ? 'tarjeta cargada' : 'tarjeta'}>
       <div class="tarjeta-cabeza">
@@ -320,7 +322,13 @@ function TarjetaObra({ v, c, accion, titulo, costo, trabajo }: { v: Vista; c: Ci
         !yaHecho && (
           <>
             {rechazo && <p class="motivo-no">{rechazo.motivo}</p>}
-            <button type="button" class="boton principal ancho" disabled={rechazo !== null} onClick={() => cargarAccion(accion)}>
+            <button
+              type="button"
+              class={`boton principal ancho${esAlmacen ? guiaClase('boton-almacen') : ''}`}
+              data-guia={esAlmacen ? 'boton-almacen' : undefined}
+              disabled={rechazo !== null}
+              onClick={() => cargarAccion(accion)}
+            >
               {accion.tipo === 'mejorar' ? 'Empezar la mejora' : `Construir ${titulo.toLowerCase()}`}
             </button>
           </>
@@ -364,7 +372,7 @@ function TarjetaCrecer({ v, c }: { v: Vista; c: Ciudad }) {
       ) : (
         <>
           {rechazo && <p class="motivo-no">{rechazo.motivo}</p>}
-          <button type="button" class="boton principal ancho" disabled={rechazo !== null} onClick={() => cargarAccion(accion)}>
+          <button type="button" class={`boton principal ancho${guiaClase('boton-crecer')}`} data-guia="boton-crecer" disabled={rechazo !== null} onClick={() => cargarAccion(accion)}>
             Pedir crecer
           </button>
         </>

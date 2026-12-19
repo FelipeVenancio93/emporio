@@ -11,6 +11,8 @@ import type { Sesion } from '../sesion/sesion.ts';
 import { borradorVacio, limpiarBorrador } from './borrador.ts';
 import type { Borrador } from './contrato.ts';
 import type { EstimadoRonda } from './resumen.ts';
+import { PASOS } from './guia.ts';
+import type { IdPaso } from './guia.ts';
 
 export const CLAVE = 'emporio.partida';
 
@@ -72,4 +74,40 @@ export function borrarGuardado(): void {
   } catch {
     // nada
   }
+}
+
+// ---------- Guía (aparte de la partida: dice si ya se hizo o se salteó) ----------
+
+export const CLAVE_GUIA = 'emporio.guia';
+
+export type EstadoGuia = 'nueva' | 'activa' | 'completada' | 'salteada';
+
+export interface GuiaGuardada {
+  estado: EstadoGuia;
+  cumplidos: IdPaso[];
+}
+
+export function guardarGuia(g: GuiaGuardada): void {
+  try {
+    almacenamiento()?.setItem(CLAVE_GUIA, JSON.stringify(g));
+  } catch {
+    // Sin lugar o sin permiso: la guía sigue en memoria.
+  }
+}
+
+export function cargarGuia(): GuiaGuardada {
+  const vacia: GuiaGuardada = { estado: 'nueva', cumplidos: [] };
+  let d: unknown;
+  try {
+    d = JSON.parse(almacenamiento()?.getItem(CLAVE_GUIA) ?? 'null');
+  } catch {
+    return vacia;
+  }
+  if (typeof d !== 'object' || d === null) return vacia;
+  const o = d as Record<string, unknown>;
+  const estados: EstadoGuia[] = ['nueva', 'activa', 'completada', 'salteada'];
+  const estado = estados.find((e) => e === o['estado']) ?? 'nueva';
+  const ids = new Set<string>(PASOS.map((p) => p.id));
+  const cumplidos = Array.isArray(o['cumplidos']) ? (o['cumplidos'].filter((x) => typeof x === 'string' && ids.has(x)) as IdPaso[]) : [];
+  return { estado, cumplidos };
 }

@@ -34,7 +34,7 @@ import {
   textoRonda,
 } from '../textos.ts';
 import { BotonFundar } from './FichaCiudad.tsx';
-import { Alerta, Dato, Escudo } from './comunes.tsx';
+import { Alerta, Dato, Escudo, guiaClase } from './comunes.tsx';
 
 // ---------- Mercado ----------
 
@@ -72,7 +72,7 @@ function FilaMercado({ v, b }: { v: Vista; b: BienBasico }) {
           {numero(tengo)} → <strong>{numero(alCierre)}</strong>
         </span>
         <div class="control-cantidad">
-          <button type="button" class="boton-redondo" aria-label={`Vender uno de ${min}`} onClick={() => fijarCantidadMercado(b, pedido - 1)}>
+          <button type="button" class={`boton-redondo${guiaClase(`vender-${b}`)}`} data-guia={`vender-${b}`} aria-label={`Vender uno de ${min}`} onClick={() => fijarCantidadMercado(b, pedido - 1)}>
             −
           </button>
           <span class={pedido > 0 ? 'cantidad compra' : pedido < 0 ? 'cantidad venta' : 'cantidad'}>{pedido > 0 ? `+${pedido}` : pedido}</span>

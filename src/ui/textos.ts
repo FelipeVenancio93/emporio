@@ -205,3 +205,49 @@ export const T = {
   sinGuardado: 'No hay partida guardada.',
   volverInicio: 'Inicio',
 } as const;
+
+// ---------- Cómo se juega (texto aprobado por Felipe; las cifras salen de las reglas) ----------
+
+/** "el doble", "el triple" o "N veces". */
+function veces(n: number): string {
+  return n === 2 ? 'el doble' : n === 3 ? 'el triple' : `${n} veces`;
+}
+
+export interface TarjetaAyuda {
+  titulo: string;
+  /** Texto con *énfasis* entre asteriscos (se muestra en cursiva). */
+  texto: string;
+}
+
+export function tarjetasComoSeJuega(R: Reglas): TarjetaAyuda[] {
+  const f = R.fundar;
+  const m = R.mejora[2];
+  const pres = R.prestigioPorNivel[2];
+  return [
+    {
+      titulo: 'La meta',
+      texto: `Sos una casa comercial del Mediterráneo. Gana quien llega primero a ${R.prestigioMeta} de prestigio, o quien tenga más al final. Hoy el prestigio sale de una sola cosa: cada colonia que convertís en Ciudad vale ${pres}.`,
+    },
+    {
+      titulo: 'La ronda',
+      texto:
+        'Todos deciden al mismo tiempo y en secreto. Al tocar *Terminar ronda* se resuelve todo junto. Antes de cerrar ya ves cómo te queda el depósito: la flechita "→ 12" es lo que vas a tener.',
+    },
+    {
+      titulo: 'Tu gente',
+      texto: `Cada poblador trabaja una región y produce su bien; el grano rinde ${veces(R.rindeFactor.grano)}. Cada uno come ${R.granoPorPoblador} de grano por ronda, y sin grano no trabaja.`,
+    },
+    {
+      titulo: 'El depósito y el mercado',
+      texto: `Entran hasta ${R.deposito.topeBase} de cada bien y lo que sobra se pierde, así que conviene vender. El precio baja cuando muchos venden y sube cuando muchos compran. Como los rivales operan al mismo tiempo, el precio que ves es estimado.`,
+    },
+    {
+      titulo: 'Crecer',
+      texto: `*Crecer* suma un poblador, y cuesta grano: ${veces(R.factorGranoCrecer)} de la gente que ya tiene la ciudad. *Fundar* una colonia cuesta un colono (sale de una ciudad con ${f.poblacionMinima} o más pobladores), ${f.costo.madera ?? 0} de madera, ${f.costo.grano ?? 0} de grano y ${f.moneda} monedas.`,
+    },
+    {
+      titulo: 'Construir',
+      texto: `*Almacén* agranda el depósito y *Mercado* te deja hacer más operaciones por ronda. *Mejorar a Ciudad* pide ${m?.poblacionMinima ?? 0} pobladores, ${m?.costo.piedra ?? 0} de piedra y ${m?.costo.madera ?? 0} de madera, y vale ${pres} de prestigio. Las obras avanzan con la gente que pongas a trabajar en ellas.`,
+    },
+  ];
+}

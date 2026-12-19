@@ -249,3 +249,19 @@
     transform: scale(1);
   }
 }
+
+/* Guía: anillo sobre la capital. */
+.guia-anillo-mapa {
+  fill: none;
+  stroke: var(--terracota);
+  stroke-width: 5;
+  paint-order: stroke;
+  animation: guia-anillo 1.2s ease-in-out infinite;
+}
+
+@keyframes guia-anillo {
+  50% {
+    transform: scale(1.25);
+    opacity: 0.6;
+  }
+}

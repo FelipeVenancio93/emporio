@@ -10,7 +10,7 @@ import { COLOR_BIEN, NOMBRE_EDIFICIO } from '../contrato.ts';
 import type { AccionBorrador } from '../contrato.ts';
 import { Icono, tintaSobre } from '../iconos.tsx';
 import { nombreBien, nombreCiudad, nombreCiudadPorId, nombreImperio, nombreNivel, numero, plural } from '../textos.ts';
-import { Alerta, Costo, Dato, Escudo, PuntosCalidad } from './comunes.tsx';
+import { Alerta, Costo, Dato, Escudo, guiaClase, PuntosCalidad } from './comunes.tsx';
 
 function textoTareas(v: Vista, ts: Tarea[]): string {
   return ts.map((t) => (t.tarea === 'obra' ? 'la obra' : nombreBien(v.mapa.regiones[t.region]!.bien))).join(', ');
@@ -63,7 +63,7 @@ function Fundar({ v, region }: { v: Vista; region: RegionId }) {
           Deshacer
         </button>
       ) : (
-        <button type="button" class="boton principal ancho" disabled={rechazo !== null} onClick={() => cargarAccion(accion)}>
+        <button type="button" class={`boton principal ancho${guiaClase('boton-fundar')}`} data-guia="boton-fundar" disabled={rechazo !== null} onClick={() => cargarAccion(accion)}>
           Fundar colonia acá
         </button>
       )}

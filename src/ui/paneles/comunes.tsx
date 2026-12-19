@@ -1,4 +1,6 @@
 /** Piezas chicas que comparten las fichas. */
+import { objetivoGuia } from '../almacen.ts';
+import type { Objetivo } from '../guia.ts';
 import type { ComponentChildren } from 'preact';
 import type { Bien, BienBasico, Canasta } from '../../nucleo/index.ts';
 import { COLOR_BIEN, IDENTIDADES } from '../contrato.ts';
@@ -69,4 +71,9 @@ export function Alerta({ children }: { children: ComponentChildren }) {
       <span>{children}</span>
     </p>
   );
+}
+
+/** Clase del anillo de la guía si este elemento es lo que hay que tocar ahora. */
+export function guiaClase(o: Objetivo): string {
+  return objetivoGuia.value === o ? ' guia-objetivo' : '';
 }

@@ -12,7 +12,7 @@ import { IDENTIDADES, COLOR_BIEN, PALETA } from '../contrato.ts';
 import type { DibujoMapa } from '../../mapa/dibujo.ts';
 import { opcionesFundar, rindeRegion } from '../../nucleo/index.ts';
 import type { ImperioId, Mapa, Punto, RegionId, Vista } from '../../nucleo/index.ts';
-import { animacion, borrador, ciudadAsignando, fase, mostrarFundar, seleccion, sesion, vista } from '../almacen.ts';
+import { animacion, borrador, ciudadAsignando, fase, mostrarFundar, objetivoGuia, seleccion, sesion, vista } from '../almacen.ts';
 import { tareasDe } from '../borrador.ts';
 import { tintaSobre } from '../iconos.tsx';
 
@@ -271,9 +271,12 @@ export function CapaCiudades({ dibujo }: { dibujo: DibujoMapa }) {
         const a = dibujo.anclas[c.region]!;
         const id = IDENTIDADES[c.imperio]!;
         const f = c.nivel === 1 ? 1 : c.nivel === 2 ? 1.3 : 1.55;
+        const guia = objetivoGuia.value === 'mapa-capital' && c.id === v.ciudades[0]?.id;
         return (
           <g key={c.id} transform={`translate(${r1(a.x)} ${r1(a.y)})`}>
             <g class="m">
+              {/* Guía: anillo que late sobre la capital (sin animación si se pide menos movimiento). */}
+              {guia && <circle class="guia-anillo-mapa" r="26" />}
               <g transform={`scale(${f})`}>
                 <rect class="casa" x="-7" y="-4" width="14" height="10" />
                 <path class="techo" d="M-9.5 -3.5 0 -11.5 9.5 -3.5Z" />

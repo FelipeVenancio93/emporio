@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { MAPA, REGLAS } from '../../datos/reglas.ts';
 import { vistaDeSesion } from '../../sesion/sesion.ts';
-import { continuarPartida, medidorVisible, nuevaPartida, regionesPrueba } from '../almacen.ts';
+import { continuarPartida, guia, medidorVisible, nuevaPartida, regionesPrueba, tarjetas } from '../almacen.ts';
 import { RONDAS_PARTIDA_CORTA, TAMANOS_MAPA_PRUEBA } from '../contrato.ts';
 import { cargar } from '../guardado.ts';
 import { Icono } from '../iconos.tsx';
@@ -15,6 +15,7 @@ export function Inicio({ semillaUrl }: { semillaUrl: number | null }) {
     const v = vistaDeSesion(g.sesion);
     return { ronda: v.ronda, max: v.reglas.rondasMax, terminada: v.terminado };
   }, []);
+  const guiaPendiente = guia.value.estado !== 'completada' && guia.value.estado !== 'salteada';
   const [pruebas, setPruebas] = useState(regionesPrueba.value !== null || medidorVisible.value);
   const nueva = (corta: boolean): void => nuevaPartida(semillaUrl === null ? { corta } : { corta, semilla: semillaUrl });
 
@@ -38,12 +39,22 @@ export function Inicio({ semillaUrl }: { semillaUrl: number | null }) {
             <span class="boton-detalle">{guardada.terminada ? 'Partida terminada' : T.continuarDetalle(guardada.ronda, guardada.max)}</span>
           </button>
         )}
+        {/* Mientras la guía no se completó ni se salteó, la partida guiada va primero. */}
+        {guiaPendiente && (
+          <button type="button" class={guardada ? 'boton secundario ancho alto' : 'boton principal ancho alto'} onClick={() => (tarjetas.value = 'antesDeGuia')}>
+            <span>Primera partida (guiada)</span>
+            <span class="boton-detalle">Primero las reglas en seis tarjetas</span>
+          </button>
+        )}
         <p class="inicio-etiqueta">{T.nuevaPartida}</p>
-        <button type="button" class={guardada ? 'boton secundario ancho alto' : 'boton principal ancho alto'} onClick={() => nueva(true)}>
+        <button type="button" class={guardada || guiaPendiente ? 'boton secundario ancho alto' : 'boton principal ancho alto'} onClick={() => nueva(true)}>
           {T.partidaCorta(RONDAS_PARTIDA_CORTA)}
         </button>
         <button type="button" class="boton secundario ancho alto" onClick={() => nueva(false)}>
           {T.partidaCompleta(REGLAS.rondasMax)}
+        </button>
+        <button type="button" class="boton secundario ancho" onClick={() => (tarjetas.value = 'ayuda')}>
+          Cómo se juega
         </button>
         {semillaUrl !== null && <p class="semilla">{T.semilla(semillaUrl)} (fijada en la dirección)</p>}
       </div>

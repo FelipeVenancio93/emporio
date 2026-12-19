@@ -4,7 +4,7 @@
  * Se guarda lo mínimo (sesión, borrador, panel, mostrarFundar, fase); todo lo demás se
  * calcula: vista, plan, previsión, selección y avisos.
  */
-import { batch, computed, effect, signal } from '@preact/signals';
+import { batch, computed, effect, signal, untracked } from '@preact/signals';
 import { MAPA, REGLAS } from '../datos/reglas.ts';
 import { prever } from '../nucleo/index.ts';
 import type { Bien, CiudadId, Plan, Prevision, RegionId, Vista } from '../nucleo/index.ts';
@@ -27,7 +27,10 @@ import {
 } from './borrador.ts';
 import type { AccionBorrador, Aviso, Borrador, Fase, Panel, Seleccion } from './contrato.ts';
 import { RONDAS_PARTIDA_CORTA, TAMANOS_MAPA_PRUEBA } from './contrato.ts';
-import { cargar, guardar } from './guardado.ts';
+import { cargar, cargarGuia, guardar, guardarGuia } from './guardado.ts';
+import type { GuiaGuardada } from './guardado.ts';
+import { actualizarCumplidos, pasoVisible, RONDAS_GUIA, SEMILLA_GUIA } from './guia.ts';
+import type { EntradaGuia, Objetivo, PasoVisible } from './guia.ts';
 import { estimadoDePrevision } from './resumen.ts';
 import type { EstimadoRonda } from './resumen.ts';
 import { nombreBien } from './textos.ts';
@@ -359,4 +362,69 @@ export function leerUrl(): { semilla: number | null } {
   const sem = p.get('semilla');
   const n = sem === null ? NaN : Number(sem);
   return { semilla: Number.isInteger(n) && n >= 0 ? n : null };
+}
+
+// ---------- Guía y "Cómo se juega" ----------
+
+/** Progreso de la guía (se guarda aparte de la partida). */
+export const guia = signal<GuiaGuardada>(cargarGuia());
+/** Tarjetas "Cómo se juega" abiertas: como ayuda, o antes de la partida guiada (la última dice "Empezar"). */
+export const tarjetas = signal<null | 'ayuda' | 'antesDeGuia'>(null);
+/** Pidiendo confirmación para saltear la guía. */
+export const confirmandoSaltear = signal(false);
+
+effect(() => guardarGuia(guia.value));
+
+/** La guía habla solo en la partida guiada, mientras no se completó ni se salteó. */
+export const guiaActiva = computed<boolean>(() => {
+  const s = sesion.value;
+  const v = vista.value;
+  return guia.value.estado === 'activa' && s !== null && v !== null && !v.terminado && semillaDeSesion(s) === SEMILLA_GUIA && v.reglas.rondasMax === RONDAS_GUIA;
+});
+
+const entradaGuia = computed<EntradaGuia | null>(() => {
+  const v = vista.value;
+  const p = prevision.value;
+  if (!guiaActiva.value || v === null || p === null) return null;
+  return { vista: v, borrador: borrador.value, panel: panel.value, fase: fase.value, prevision: p, mostrarFundar: mostrarFundar.value };
+});
+
+// Lo que se ve hecho queda cumplido (adelantarse vale).
+effect(() => {
+  const e = entradaGuia.value;
+  if (e === null) return;
+  const g = untracked(() => guia.value);
+  const nuevos = actualizarCumplidos(e, g.cumplidos);
+  if (nuevos.length !== g.cumplidos.length) guia.value = { ...g, cumplidos: nuevos };
+});
+
+export const pasoGuia = computed<PasoVisible | null>(() => {
+  const e = entradaGuia.value;
+  return e === null ? null : pasoVisible(e, guia.value.cumplidos);
+});
+
+export const objetivoGuia = computed<Objetivo | null>(() => pasoGuia.value?.objetivo ?? null);
+
+/** "Primera partida (guiada)": la partida corta de semilla fija, con el consejero desde cero. */
+export function empezarGuia(): void {
+  batch(() => {
+    guia.value = { estado: 'activa', cumplidos: [] };
+    tarjetas.value = null;
+    nuevaPartida({ corta: true, semilla: SEMILLA_GUIA, regiones: MAPA.regionesObjetivo });
+  });
+}
+
+/** "Entendido" en un paso de lectura. El último cierra la guía. */
+export function entendidoGuia(): void {
+  const p = pasoGuia.value;
+  if (p === null || !p.lectura) return;
+  const g = guia.value;
+  guia.value = { estado: p.id === 'fin' ? 'completada' : g.estado, cumplidos: [...g.cumplidos, p.id] };
+}
+
+export function saltearGuia(): void {
+  batch(() => {
+    guia.value = { ...guia.value, estado: 'salteada' };
+    confirmandoSaltear.value = false;
+  });
 }

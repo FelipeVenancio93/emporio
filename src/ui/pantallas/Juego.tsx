@@ -14,6 +14,7 @@ import {
   pedirTerminar,
   prevision,
   resolverRonda,
+  tarjetas,
   verResumen,
   vista,
 } from '../almacen.ts';
@@ -24,12 +25,15 @@ import { Medidor } from '../mapa/Medidor.tsx';
 import { PanelInferior } from '../paneles/Panel.tsx';
 import { nombreBien, nombreClima, numero, T, textoRonda } from '../textos.ts';
 import { Resumen } from './Resumen.tsx';
+import { Consejero } from '../paneles/Consejero.tsx';
+import { guiaClase } from '../paneles/comunes.tsx';
 
 // ---------- 1. Barra de tiempo ----------
 
 function BarraTiempo({ v }: { v: Vista }) {
   const [p1, p2] = v.pronostico;
   return (
+    <div class="barra-tiempo-fila">
     <button type="button" class="barra-tiempo" onClick={() => abrir({ tipo: 'clima' })} aria-label="Clima y pronóstico">
       <span class="bt-ronda">{textoRonda(v.ronda, v.reglas.rondasMax)}</span>
       <span class="bt-clima">
@@ -41,6 +45,10 @@ function BarraTiempo({ v }: { v: Vista }) {
         <Icono nombre={iconoClima(p2)} tam={16} />
       </span>
     </button>
+    <button type="button" class="boton-ayuda" aria-label="Cómo se juega" onClick={() => (tarjetas.value = 'ayuda')}>
+      ?
+    </button>
+    </div>
   );
 }
 
@@ -82,7 +90,7 @@ function Deposito({ v }: { v: Vista }) {
   const p = prevision.value;
   const hambre = p ? p.eventos.reduce((s, e) => (e.tipo === 'hambre' ? s + e.pobladores : s), 0) : 0;
   return (
-    <div class="deposito" aria-label="Depósito">
+    <div class={`deposito${guiaClase('deposito')}`} data-guia="deposito" aria-label="Depósito">
       {BIENES_BASICOS.map((b) => {
         const hay = v.imperio.deposito[b];
         const queda = p ? p.imperio.deposito[b] : hay;
@@ -129,7 +137,7 @@ function Deposito({ v }: { v: Vista }) {
 function BotonTerminar() {
   const n = avisos.value.length;
   return (
-    <button type="button" class="boton-terminar" onClick={pedirTerminar} aria-label={n > 0 ? `${T.terminarRonda}, ${n === 1 ? '1 aviso' : `${n} avisos`}` : T.terminarRonda}>
+    <button type="button" class={`boton-terminar${guiaClase('terminar')}`} data-guia="terminar" onClick={pedirTerminar} aria-label={n > 0 ? `${T.terminarRonda}, ${n === 1 ? '1 aviso' : `${n} avisos`}` : T.terminarRonda}>
       <span>{T.terminarRonda}</span>
       {n > 0 && (
         <span class="terminar-avisos">
@@ -146,7 +154,11 @@ function Secciones() {
   const item = (tipo: 'cerrado' | 'mercado' | 'imperio', texto: string) => {
     const activo = p === tipo || (tipo === 'cerrado' && !['mercado', 'imperio'].includes(p));
     return (
-      <button type="button" class={activo ? 'seccion activa' : 'seccion'} aria-current={activo ? 'page' : undefined} onClick={() => abrir({ tipo } as const)}>
+      <button
+        type="button"
+        class={`${activo ? 'seccion activa' : 'seccion'}${guiaClase(tipo === 'cerrado' ? 'seccion-mapa' : tipo === 'mercado' ? 'seccion-mercado' : 'seccion-imperio')}`}
+        data-guia={tipo === 'cerrado' ? 'seccion-mapa' : `seccion-${tipo}`}
+        aria-current={activo ? 'page' : undefined} onClick={() => abrir({ tipo } as const)}>
         {texto}
       </button>
     );
@@ -233,6 +245,7 @@ export function Juego() {
         <PanelInferior />
         {f === 'resolviendo' && <Resolviendo />}
       </div>
+      <Consejero />
       <Deposito v={v} />
       <BotonTerminar />
       <Secciones />
