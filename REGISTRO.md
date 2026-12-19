@@ -118,4 +118,11 @@ Todos en `src/datos/reglas.ts`. Son valores de diseño, a reemplazar por medidos
 
 ### Pendiente antes del primer push (Hito 2)
 - Resuelto el 2026-12-16: Felipe eligió firmar con su correo personal (el que usan sus otros juegos publicados). Se reescribió la autoría de los 18 commits locales y del tag `hito-1`; contenido, mensajes y fechas verificados idénticos. No hizo falta forzar nada porque no había nada subido.
-- Felipe tiene que crear el repositorio en GitHub (o autorizarlo) y activar Pages. Antes del push se le lista qué archivos suben; el GDD, el plan y el registro quedarían públicos.
+- Resuelto el 2026-12-19: con su OK, se creó el repositorio público `FelipeVenancio93/emporio` desde su Chrome y se subieron `master`, `hito-2-trabajo`, `gh-pages` y el tag `hito-1`. Pages quedó activo desde `gh-pages`: https://felipevenancio93.github.io/emporio/
+
+### Tutorial adelantado (2026-12-19)
+- Felipe abrió la versión publicada en el celular y no entendió cómo jugar. Pidió un mini tutorial de reglas y un arranque guiado.
+- Se adelanta al Hito 2 la "Primera partida guiada" del GDD §16, que el plan dejaba para el Hito 7.
+- Aprobó el texto de seis tarjetas ("Cómo se juega") y la secuencia de la guía: pobladores → depósito → terminar ronda → resumen → vender → crecer → almacén con gente → fundar → "llevá una colonia a Ciudad".
+- Decidido por el equipo: el consejero tiene voz neutra (su nombre y su cara son del Hito 6); sugiere y no traba; se puede saltear.
+- Las tarjetas dicen en forma explícita que hoy el prestigio sale solo de las Ciudades, para que no parezca que falta algo.
