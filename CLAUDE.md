@@ -6,7 +6,11 @@ Juego de estrategia y construcción por turnos simultáneos, ambientado en el Me
 
 ## Estado
 - 2026-12-16: GDD v1.0 aprobado por Felipe (decisiones D1 a D25). Plan técnico en `PLAN_hitos.md`, aprobado.
-- 2026-12-16: Hito 1 cerrado (economía sin pantalla, simulador, reporte), tag `hito-1`. Felipe aprobó siete reglas nuevas: GDD v1.1, decisiones D26 a D32. Sigue el Hito 2 (se juega en el celular): antes de programar, preguntarle dónde se aloja para abrirlo desde el teléfono.
+- 2026-12-16: Hito 1 cerrado (economía sin pantalla, simulador, reporte), tag `hito-1`. Felipe aprobó siete reglas nuevas: GDD v1.1, decisiones D26 a D32. Sigue el Hito 2 (se juega en el celular).
+- 2026-12-19: Hito 2 construido y publicado para prueba en https://felipevenancio93.github.io/emporio/ (repo público `FelipeVenancio93/emporio`, Pages desde la rama `gh-pages`, que lleva solo el build). Falta la prueba en el celular de Felipe para cerrarlo.
+
+## Publicar
+- `npx vite build`, copiar `dist\` a la rama `gh-pages` (más `.nojekyll`) con un worktree aparte, commit y push. Antes de cada push, decirle a Felipe qué archivos suben. Nunca `--force`.
 
 ## Comandos
 - `npx tsc --noEmit` · verificar tipos
